@@ -17,6 +17,10 @@ class AuthUser {
 abstract class AuthService {
   Future<AuthUser> login(String identifier, String password);
 
+  Future<void> sendPasswordReset(String email);
+
+  Future<bool> isUsernameAvailable(String username);
+
   Future<AuthUser> register(
     String name,
     String username,
@@ -43,13 +47,25 @@ class MockAuthService implements AuthService {
   @override
   Future<AuthUser> login(String identifier, String password) async {
     await Future<void>.delayed(_mockDelay);
-    // TODO: replace with Firebase/real API.
     final normalized = identifier.trim().toLowerCase();
-    final user = _usersByEmail[normalized] ?? _usersByUsername[normalized];
+    final user = normalized.contains('@')
+        ? _usersByEmail[normalized]
+        : _usersByUsername[normalized];
     if (user == null || user.password != password) {
       throw const AuthException('Incorrect username/email or password.');
     }
     return user.toAuthUser();
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    await Future<void>.delayed(_mockDelay);
+  }
+
+  @override
+  Future<bool> isUsernameAvailable(String username) async {
+    await Future<void>.delayed(_mockDelay);
+    return !_usersByUsername.containsKey(username.trim().toLowerCase());
   }
 
   @override
@@ -74,7 +90,7 @@ class MockAuthService implements AuthService {
     final user = _StoredUser(
       name: name.trim(),
       username: username.trim(),
-      email: email.trim(),
+      email: normalizedEmail,
       password: password,
       role: role,
     );
@@ -124,10 +140,6 @@ class _StoredUser {
   final String password;
   final String role;
 
-  AuthUser toAuthUser() => AuthUser(
-    name: name,
-    username: username,
-    email: email,
-    role: role,
-  );
+  AuthUser toAuthUser() =>
+      AuthUser(name: name, username: username, email: email, role: role);
 }

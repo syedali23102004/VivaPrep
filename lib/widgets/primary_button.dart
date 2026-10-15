@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
-
 class PrimaryButton extends StatefulWidget {
   const PrimaryButton({
     super.key,
@@ -21,64 +19,46 @@ class PrimaryButton extends StatefulWidget {
 class _PrimaryButtonState extends State<PrimaryButton> {
   bool _pressed = false;
 
-  void _tapDown(TapDownDetails details) {
-    if (widget.onPressed != null) setState(() => _pressed = true);
-  }
-
-  void _tapUp(TapUpDetails details) {
-    if (!_pressed) return;
-    setState(() => _pressed = false);
-    widget.onPressed?.call();
-  }
-
-  void _tapCancel() {
-    if (_pressed) setState(() => _pressed = false);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    return Semantics(
-      button: true,
-      enabled: widget.onPressed != null,
-      label: widget.label,
-      child: GestureDetector(
-        onTapDown: _tapDown,
-        onTapUp: _tapUp,
-        onTapCancel: _tapCancel,
+    final enabled = widget.onPressed != null && !widget.isLoading;
+    final primary = Theme.of(context).colorScheme.primary;
+    final background = enabled ? primary : const Color(0xFF94A3B8);
+    return GestureDetector(
+      onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+      onTapUp: enabled
+          ? (_) {
+              setState(() => _pressed = false);
+              widget.onPressed?.call();
+            }
+          : null,
+      onTapCancel: () {
+        if (_pressed) setState(() => _pressed = false);
+      },
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOut,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 90),
-          transform: Matrix4.translationValues(
-            _pressed ? 4 : 0,
-            _pressed ? 4 : 0,
-            0,
-          ),
+          duration: const Duration(milliseconds: 120),
           width: double.infinity,
           height: 54,
           decoration: BoxDecoration(
-            color: AppTheme.indigo,
-            border: Border.all(
-              color: AppTheme.border(brightness),
-              width: AppTheme.borderWidth,
-            ),
-            borderRadius: BorderRadius.circular(AppTheme.cornerRadius),
-            boxShadow: _pressed ? const [] : [AppTheme.hardShadow(brightness)],
+            color: background,
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Center(
             child: widget.isLoading
-                ? SizedBox.square(
+                ? const SizedBox.square(
                     dimension: 21,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      color: brightness == Brightness.dark
-                          ? AppTheme.cream
-                          : Colors.white,
+                      color: Colors.white,
                     ),
                   )
                 : Text(
                     widget.label,
                     style: const TextStyle(
-                      fontFamily: 'Poppins',
                       color: Colors.white,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,

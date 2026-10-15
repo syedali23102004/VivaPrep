@@ -17,6 +17,7 @@ class FirebaseAuthService implements AuthService {
 
   static final FirebaseAuthService instance = FirebaseAuthService();
   static const String _usersCollection = 'users';
+  static const String _usernamesCollection = 'usernames';
 
   final firebase_auth.FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
@@ -25,6 +26,24 @@ class FirebaseAuthService implements AuthService {
 
   CollectionReference<Map<String, dynamic>> get _users =>
       _firestore.collection(_usersCollection);
+
+  CollectionReference<Map<String, dynamic>> get _usernames =>
+      _firestore.collection(_usernamesCollection);
+
+  @override
+  Future<bool> isUsernameAvailable(String username) async {
+    final normalizedUsername = username.trim().toLowerCase();
+    try {
+      final snapshot = await _usernames.doc(normalizedUsername).get();
+      return !snapshot.exists;
+    } on FirebaseException catch (error) {
+      debugPrint(
+        'Username availability FirebaseException '
+        '[${error.plugin}/${error.code}]: ${error.message}',
+      );
+      throw AuthException(_firestoreErrorMessage(error));
+    }
+  }
 
   @override
   Future<AuthUser> register(
@@ -38,15 +57,6 @@ class FirebaseAuthService implements AuthService {
     final normalizedEmail = email.trim().toLowerCase();
     firebase_auth.User? createdUser;
     try {
-      // Check before creating the Firebase account to catch existing usernames.
-      final existing = await _users
-          .where('usernameLowercase', isEqualTo: normalizedUsername)
-          .limit(1)
-          .get();
-      if (existing.docs.isNotEmpty) {
-        throw const AuthException('That username is already registered.');
-      }
-
       final credential = await _auth.createUserWithEmailAndPassword(
         email: normalizedEmail,
         password: password,
@@ -61,10 +71,15 @@ class FirebaseAuthService implements AuthService {
       final user = AuthUser(
         name: name.trim(),
         username: username.trim(),
-        email: normalizedEmail,
+        email: firebaseUser.email?.trim().toLowerCase() ?? normalizedEmail,
         role: role,
       );
-      await _users.doc(firebaseUser.uid).set({
+      final batch = _firestore.batch();
+      batch.set(_usernames.doc(normalizedUsername), {
+        'uid': firebaseUser.uid,
+        'email': user.email,
+      });
+      batch.set(_users.doc(firebaseUser.uid), {
         'uid': firebaseUser.uid,
         'name': user.name,
         'username': user.username,
@@ -72,8 +87,12 @@ class FirebaseAuthService implements AuthService {
         'email': user.email,
         'role': user.role,
       });
+      await batch.commit();
       return user;
     } on AuthException {
+      if (createdUser != null) {
+        await _rollbackCreatedAccount(createdUser);
+      }
       rethrow;
     } on firebase_auth.FirebaseAuthException catch (error) {
       debugPrint(
@@ -91,6 +110,12 @@ class FirebaseAuthService implements AuthService {
       if (createdUser != null) {
         await _rollbackCreatedAccount(createdUser);
       }
+      if (error.code == 'permission-denied' || error.code == 'already-exists') {
+        throw const AuthException(
+          'That username may already be taken, or Firestore denied account '
+          'creation. Check the username and Firestore security rules.',
+        );
+      }
       throw AuthException(_firestoreErrorMessage(error));
     }
   }
@@ -98,24 +123,20 @@ class FirebaseAuthService implements AuthService {
   @override
   Future<AuthUser> login(String identifier, String password) async {
     try {
-      var email = identifier.trim().toLowerCase();
-      if (!email.contains('@')) {
-        final result = await _users
-            .where('usernameLowercase', isEqualTo: email)
-            .limit(1)
+      final trimmedIdentifier = identifier.trim();
+      var email = trimmedIdentifier.toLowerCase();
+      if (!trimmedIdentifier.contains('@')) {
+        final usernameSnapshot = await _usernames
+            .doc(trimmedIdentifier.toLowerCase())
             .get();
-        if (result.docs.isEmpty) {
-          debugPrint('Login username lookup found no matching user document.');
+        final mappedEmail = usernameSnapshot.data()?['email'];
+        if (!usernameSnapshot.exists ||
+            mappedEmail is! String ||
+            mappedEmail.trim().isEmpty) {
           throw const AuthException('Incorrect username/email or password.');
         }
-        email = (result.docs.first.data()['email'] as String?) ?? '';
-        if (email.isEmpty) {
-          throw const AuthException(
-            'This account is missing an email address.',
-          );
-        }
+        email = mappedEmail.trim().toLowerCase();
       }
-
       final credential = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
@@ -138,6 +159,25 @@ class FirebaseAuthService implements AuthService {
         '${error.message}',
       );
       throw AuthException(_firestoreErrorMessage(error));
+    }
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on firebase_auth.FirebaseAuthException catch (error) {
+      debugPrint(
+        'Password reset FirebaseAuthException [${error.code}]: ${error.message}',
+      );
+      throw AuthException(switch (error.code) {
+        'invalid-email' => 'Enter a valid email address.',
+        'too-many-requests' =>
+          'Too many attempts. Please wait a while before trying again.',
+        'network-request-failed' =>
+          'Network error. Check your connection and try again.',
+        _ => 'Could not send a password reset email. Please try again.',
+      });
     }
   }
 
@@ -218,7 +258,7 @@ class FirebaseAuthService implements AuthService {
     final name = firebaseUser.displayName?.trim().isNotEmpty == true
         ? firebaseUser.displayName!.trim()
         : 'Google User';
-    final email = firebaseUser.email ?? '';
+    final email = firebaseUser.email?.trim().toLowerCase() ?? '';
     final username = 'google_${firebaseUser.uid.substring(0, 8)}';
     final user = AuthUser(
       name: name,
@@ -226,7 +266,12 @@ class FirebaseAuthService implements AuthService {
       email: email,
       role: 'Student',
     );
-    await userDocument.set({
+    final batch = _firestore.batch();
+    batch.set(_usernames.doc(username.toLowerCase()), {
+      'uid': firebaseUser.uid,
+      'email': user.email,
+    });
+    batch.set(userDocument, {
       'uid': firebaseUser.uid,
       'name': user.name,
       'username': user.username,
@@ -234,11 +279,12 @@ class FirebaseAuthService implements AuthService {
       'email': user.email,
       'role': user.role,
     });
+    await batch.commit();
     return user;
   }
 
   String _authErrorMessage(String code) => switch (code) {
-    'user-not-found' => 'No account was found with those details.',
+    'user-not-found' ||
     'wrong-password' ||
     'invalid-credential' => 'Incorrect username/email or password.',
     'email-already-in-use' => 'That email is already registered.',

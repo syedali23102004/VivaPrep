@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import '../services/firebase_auth_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/auth_helpers.dart';
 import 'login_screen.dart';
 
-/// Minimal destination screen displayed after a successful sign-in.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.user});
 
@@ -31,73 +29,60 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
+    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 520),
-            padding: const EdgeInsets.all(28),
-            decoration: BoxDecoration(
-              color: AppTheme.surface(brightness),
-              border: Border.all(
-                color: AppTheme.border(brightness),
-                width: AppTheme.borderWidth,
-              ),
-              borderRadius: BorderRadius.circular(AppTheme.cornerRadius),
-              boxShadow: [AppTheme.hardShadow(brightness)],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.school_rounded,
-                  color: AppTheme.indigo,
-                  size: 54,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(32),
+                decoration: BoxDecoration(
+                  color: colorScheme.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: colorScheme.outline, width: 1),
                 ),
-                const SizedBox(height: 14),
-                Text(
-                  'Welcome, ${user.name}',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    color: Theme.of(context).colorScheme.onSurface,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () {
-                      _logout(context);
-                    },
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.indigo,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 15),
-                      side: BorderSide(
-                        color: AppTheme.border(brightness),
-                        width: AppTheme.borderWidth,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(
-                          AppTheme.cornerRadius,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.school_rounded,
+                      color: colorScheme.primary,
+                      size: 54,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Welcome, ${user.name}',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Ready to practice for your next viva?',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 26),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: FilledButton(
+                        onPressed: () => _logout(context),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: colorScheme.primary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
                         ),
+                        child: const Text('Logout'),
                       ),
                     ),
-                    child: const Text(
-                      'Logout',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),

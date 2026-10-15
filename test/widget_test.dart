@@ -10,11 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_application_1/main.dart';
 
 void main() {
-  testWidgets('VivaPrep starts on the login screen', (WidgetTester tester) async {
+  testWidgets('VivaPrep starts on the login screen', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(const VivaPrepApp());
 
     expect(find.text('VivaPrep'), findsWidgets);
-    expect(find.text('USERNAME OR EMAIL'), findsOneWidget);
+    expect(find.text('Username or email'), findsOneWidget);
     expect(find.text('Login'), findsOneWidget);
   });
 }

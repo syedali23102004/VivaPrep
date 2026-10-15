@@ -16,11 +16,20 @@ void main() {
       );
       expect(registeredUser.name, 'Viva Student');
 
-      final loggedInUser = await service.login('viva_student', 'secret7');
+      final loggedInWithUsername = await service.login(
+        'VIVA_STUDENT',
+        'secret7',
+      );
+      expect(loggedInWithUsername.email, 'viva.student@example.com');
+
+      final loggedInUser = await service.login(
+        'VIVA.STUDENT@EXAMPLE.COM',
+        'secret7',
+      );
       expect(loggedInUser.email, 'viva.student@example.com');
 
       await expectLater(
-        service.login('viva_student', 'wrong-password'),
+        service.login('viva.student@example.com', 'wrong-password'),
         throwsA(
           isA<AuthException>().having(
             (error) => error.message,
@@ -29,6 +38,19 @@ void main() {
           ),
         ),
       );
+      await expectLater(
+        service.login('unknown_user', 'secret7'),
+        throwsA(
+          isA<AuthException>().having(
+            (error) => error.message,
+            'message',
+            'Incorrect username/email or password.',
+          ),
+        ),
+      );
+      expect(await service.isUsernameAvailable('available_name'), isTrue);
+      expect(await service.isUsernameAvailable('VIVA_STUDENT'), isFalse);
+      await service.sendPasswordReset('viva.student@example.com');
       await expectLater(
         service.register(
           'Another Student',

@@ -1,16 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import '../services/firebase_auth_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/auth_helpers.dart';
+import '../widgets/auth_screen_shell.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/role_toggle.dart';
 import '../widgets/social_button.dart';
 import 'home_screen.dart';
+import 'login_screen.dart';
 
-/// Account creation screen styled to match the VivaPrep exam-paper login.
+enum _UsernameStatus { idle, invalid, checking, available, taken }
+
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -18,18 +22,18 @@ class RegisterScreen extends StatefulWidget {
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen>
-    with SingleTickerProviderStateMixin {
+class _RegisterScreenState extends State<RegisterScreen> {
   final _nameController = TextEditingController();
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  late final AnimationController _entryController;
+  Timer? _usernameDebounce;
 
   String _selectedRole = 'Student';
+  _UsernameStatus _usernameStatus = _UsernameStatus.idle;
+  String? _usernameStatusMessage;
   String? _nameError;
-  String? _usernameError;
   String? _emailError;
   String? _passwordError;
   String? _confirmPasswordError;
@@ -37,29 +41,86 @@ class _RegisterScreenState extends State<RegisterScreen>
   bool _confirmPasswordVisible = false;
   bool _isLoading = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _entryController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..forward();
+  bool get _canRegister {
+    final name = _nameController.text.trim();
+    final password = _passwordController.text;
+    return !_isLoading &&
+        _usernameStatus == _UsernameStatus.available &&
+        name.length >= 2 &&
+        AuthValidation.username(_usernameController.text) == null &&
+        AuthValidation.email(_emailController.text) == null &&
+        password.length >= 6 &&
+        _confirmPasswordController.text == password;
   }
 
   @override
   void dispose() {
+    _usernameDebounce?.cancel();
     _nameController.dispose();
     _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    _entryController.dispose();
     super.dispose();
   }
 
-  // Validate fields locally before creating the Firebase account.
+  void _onUsernameChanged(String value) {
+    _usernameDebounce?.cancel();
+    final validationError = AuthValidation.username(value);
+    setState(() {
+      _usernameStatusMessage = validationError;
+      _usernameStatus = value.trim().isEmpty
+          ? _UsernameStatus.idle
+          : validationError != null
+          ? _UsernameStatus.invalid
+          : _UsernameStatus.checking;
+    });
+    if (validationError != null || value.trim().isEmpty) return;
+
+    final username = value.trim();
+    final normalized = username.toLowerCase();
+    _usernameDebounce = Timer(const Duration(milliseconds: 500), () async {
+      try {
+        final available = await FirebaseAuthService.instance
+            .isUsernameAvailable(username);
+        if (!mounted) return;
+        if (_usernameController.text.trim().toLowerCase() != normalized) {
+          return;
+        }
+        setState(() {
+          _usernameStatus = available
+              ? _UsernameStatus.available
+              : _UsernameStatus.taken;
+          _usernameStatusMessage = available
+              ? 'Username is available'
+              : 'Username is already taken';
+        });
+      } on AuthException catch (error) {
+        if (!mounted) return;
+        if (_usernameController.text.trim().toLowerCase() != normalized) {
+          return;
+        }
+        setState(() {
+          _usernameStatus = _UsernameStatus.invalid;
+          _usernameStatusMessage = error.message;
+        });
+      } catch (error) {
+        if (!mounted) return;
+        if (_usernameController.text.trim().toLowerCase() != normalized) {
+          return;
+        }
+        setState(() {
+          _usernameStatus = _UsernameStatus.invalid;
+          _usernameStatusMessage =
+              'Could not check username. Please try again.';
+        });
+        debugPrint('Username availability check failed: $error');
+      }
+    });
+  }
+
   Future<void> _submit() async {
-    if (_isLoading) return;
+    if (!_canRegister) return;
     final name = _nameController.text.trim();
     final username = _usernameController.text.trim();
     final email = _emailController.text.trim();
@@ -86,7 +147,6 @@ class _RegisterScreenState extends State<RegisterScreen>
 
     setState(() {
       _nameError = nameError;
-      _usernameError = usernameError;
       _emailError = emailError;
       _passwordError = passwordError;
       _confirmPasswordError = confirmPasswordError;
@@ -98,7 +158,11 @@ class _RegisterScreenState extends State<RegisterScreen>
       passwordError,
       confirmPasswordError,
     ].any((error) => error != null)) {
-      showAuthMessage(context, 'Check the pink notes and try again.', isError: true);
+      showAuthMessage(
+        context,
+        'Check the highlighted fields and try again.',
+        isError: true,
+      );
       return;
     }
 
@@ -127,7 +191,6 @@ class _RegisterScreenState extends State<RegisterScreen>
     }
   }
 
-  // Google sign-in uses the shared Firebase service and loading feedback.
   Future<void> _signInWithGoogle() async {
     if (_isLoading) return;
     setState(() => _isLoading = true);
@@ -149,246 +212,122 @@ class _RegisterScreenState extends State<RegisterScreen>
     }
   }
 
+  void _clearFieldError(VoidCallback clear) {
+    setState(clear);
+  }
+
+  Widget _usernameStatusLine() {
+    final colorScheme = Theme.of(context).colorScheme;
+    final (message, color, icon) = switch (_usernameStatus) {
+      _UsernameStatus.idle => ('', colorScheme.onSurfaceVariant, null),
+      _UsernameStatus.invalid => (
+        _usernameStatusMessage ?? '',
+        colorScheme.error,
+        Icons.error_outline_rounded,
+      ),
+      _UsernameStatus.checking => (
+        'Checking...',
+        colorScheme.onSurfaceVariant,
+        null,
+      ),
+      _UsernameStatus.available => (
+        'Username is available',
+        const Color(0xFF16834B),
+        Icons.check_circle_outline_rounded,
+      ),
+      _UsernameStatus.taken => (
+        'Username is already taken',
+        colorScheme.error,
+        Icons.cancel_outlined,
+      ),
+    };
+    if (_usernameStatus == _UsernameStatus.idle) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 7, left: 3),
+      child: Row(
+        children: [
+          if (_usernameStatus == _UsernameStatus.checking)
+            SizedBox.square(
+              dimension: 13,
+              child: CircularProgressIndicator(strokeWidth: 1.8, color: color),
+            )
+          else if (icon != null)
+            Icon(icon, size: 15, color: color),
+          if (_usernameStatus == _UsernameStatus.checking || icon != null)
+            const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(color: color, fontSize: 11, height: 1.3),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final brightness = Theme.of(context).brightness;
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                CustomPaint(painter: PaperRulePainter(brightness)),
-                if (constraints.maxWidth > 900)
-                  _buildWideLayout(constraints)
-                else
-                  _buildNarrowLayout(constraints),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  // Narrow screens use a centered scrolling sheet; wide screens split the form.
-  Widget _buildNarrowLayout(BoxConstraints constraints) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 36),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: constraints.maxHeight - 60),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 540),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _stagger(_buildBranding(), 0),
-                const SizedBox(height: 22),
-                _stagger(_buildExamSheet(), 1),
-                const SizedBox(height: 20),
-                _stagger(_buildLoginLink(), 2),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWideLayout(BoxConstraints constraints) {
-    return Row(
-      children: [
-        Expanded(
-          child: Container(
-            color: AppTheme.indigo,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.all(36),
-            child: _stagger(_buildBranding(onIndigo: true), 0),
-          ),
-        ),
-        Expanded(
-          child: LayoutBuilder(
-            builder: (context, formConstraints) => SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: formConstraints.maxHeight - 48,
-                ),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _stagger(_buildExamSheet(), 0),
-                        const SizedBox(height: 18),
-                        _stagger(_buildLoginLink(), 1),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _stagger(Widget child, int index) {
-    final start = index * 0.16;
-    final end = (start + 0.55).clamp(0.0, 1.0);
-    final animation = CurvedAnimation(
-      parent: _entryController,
-      curve: Interval(start, end, curve: Curves.easeOutCubic),
-    );
-    return FadeTransition(
-      opacity: animation,
-      child: SlideTransition(
-        position: Tween<Offset>(
-          begin: const Offset(0, 0.1),
-          end: Offset.zero,
-        ).animate(animation),
-        child: child,
-      ),
-    );
-  }
-
-  Widget _buildBranding({bool onIndigo = false}) {
-    final foreground = onIndigo ? AppTheme.cream : AppTheme.ink;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: AppTheme.amber,
-                border: Border.all(
-                  color: onIndigo
-                      ? AppTheme.cream
-                      : AppTheme.border(Theme.of(context).brightness),
-                  width: AppTheme.borderWidth,
-                ),
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                    color: onIndigo
-                        ? AppTheme.cream
-                        : AppTheme.border(Theme.of(context).brightness),
-                    offset: AppTheme.shadowOffset,
-                    blurRadius: 0,
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.school_rounded,
-                color: AppTheme.ink,
-                size: 27,
-              ),
-            ),
-            const SizedBox(width: 13),
-            Text(
-              'VivaPrep',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                color: foreground,
-                fontSize: 25,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'Create your account.\nStart practicing with confidence.',
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontFamily: 'Poppins',
-            color: foreground,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildExamSheet() {
-    final brightness = Theme.of(context).brightness;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
-      decoration: BoxDecoration(
-        color: AppTheme.surface(brightness),
-        border: Border.all(
-          color: AppTheme.border(brightness),
-          width: AppTheme.borderWidth,
-        ),
-        borderRadius: BorderRadius.circular(AppTheme.cornerRadius),
-        boxShadow: [AppTheme.hardShadow(brightness)],
-      ),
-      child: Column(
+    return AuthScreenShell(
+      form: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          _buildPaperHeader(brightness),
-          const SizedBox(height: 18),
           Text(
-            'Join the viva club.',
-            style: TextStyle(
-              fontFamily: 'Poppins',
-              color: Theme.of(context).colorScheme.onSurface,
-              fontSize: 25,
-              height: 1.1,
-              fontWeight: FontWeight.w700,
-            ),
+            'Create your account',
+            style: Theme.of(context).textTheme.headlineSmall,
           ),
-          const SizedBox(height: 18),
-          _field(
-            label: 'FULL NAME',
-            hint: 'Your full name',
+          const SizedBox(height: 5),
+          Text(
+            'Start practicing with confidence.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 22),
+          CustomTextField(
+            label: 'Full name',
+            hintText: 'Your full name',
             controller: _nameController,
-            error: _nameError,
-            icon: Icons.person_outline_rounded,
-            action: TextInputAction.next,
-            onChanged: (_) => _clearError(() => _nameError = null),
+            errorText: _nameError,
+            prefixIcon: Icons.person_outline_rounded,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) {
+              setState(() => _nameError = null);
+            },
           ),
-          const SizedBox(height: 13),
-          _field(
-            label: 'USERNAME',
-            hint: 'letters, numbers, and underscores',
+          const SizedBox(height: 14),
+          CustomTextField(
+            label: 'Username',
+            hintText: 'Letters, numbers, and underscores',
             controller: _usernameController,
-            error: _usernameError,
-            icon: Icons.alternate_email_rounded,
-            action: TextInputAction.next,
-            onChanged: (_) => _clearError(() => _usernameError = null),
+            prefixIcon: Icons.alternate_email_rounded,
+            textInputAction: TextInputAction.next,
+            onChanged: _onUsernameChanged,
           ),
-          const SizedBox(height: 13),
-          _field(
-            label: 'EMAIL',
-            hint: 'you@college.edu',
+          _usernameStatusLine(),
+          const SizedBox(height: 14),
+          CustomTextField(
+            label: 'Email',
+            hintText: 'you@college.edu',
             controller: _emailController,
-            error: _emailError,
-            icon: Icons.mail_outline_rounded,
+            errorText: _emailError,
             keyboardType: TextInputType.emailAddress,
-            action: TextInputAction.next,
-            onChanged: (_) => _clearError(() => _emailError = null),
+            textInputAction: TextInputAction.next,
+            prefixIcon: Icons.mail_outline_rounded,
+            onChanged: (_) {
+              setState(() => _emailError = null);
+            },
           ),
-          const SizedBox(height: 13),
-          _field(
-            label: 'PASSWORD',
-            hint: 'At least 6 characters',
+          const SizedBox(height: 14),
+          CustomTextField(
+            label: 'Password',
+            hintText: 'At least 6 characters',
             controller: _passwordController,
-            error: _passwordError,
-            icon: Icons.key_rounded,
-            action: TextInputAction.next,
-            obscure: !_passwordVisible,
+            errorText: _passwordError,
+            obscureText: !_passwordVisible,
+            textInputAction: TextInputAction.next,
+            prefixIcon: Icons.lock_outline_rounded,
             onChanged: (_) {
               setState(() {
                 _passwordError = null;
@@ -397,29 +336,47 @@ class _RegisterScreenState extends State<RegisterScreen>
                 }
               });
             },
-            suffixIcon: _visibilityButton(
-              visible: _passwordVisible,
-              onPressed: () => setState(
-                () => _passwordVisible = !_passwordVisible,
+            suffixIcon: IconButton(
+              tooltip: _passwordVisible ? 'Hide password' : 'Show password',
+              onPressed: () =>
+                  setState(() => _passwordVisible = !_passwordVisible),
+              icon: Icon(
+                _passwordVisible
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                size: 20,
               ),
             ),
           ),
-          const SizedBox(height: 13),
-          _field(
-            label: 'CONFIRM PASSWORD',
-            hint: 'Enter your password again',
+          const SizedBox(height: 14),
+          CustomTextField(
+            label: 'Confirm password',
+            hintText: 'Enter your password again',
             controller: _confirmPasswordController,
-            error: _confirmPasswordError,
-            icon: Icons.lock_outline_rounded,
-            action: TextInputAction.done,
-            obscure: !_confirmPasswordVisible,
-            onChanged: (_) =>
-                _clearError(() => _confirmPasswordError = null),
+            errorText: _confirmPasswordError,
+            obscureText: !_confirmPasswordVisible,
+            textInputAction: TextInputAction.done,
+            prefixIcon: Icons.lock_outline_rounded,
+            onChanged: (_) {
+              if (_confirmPasswordError != null) {
+                _clearFieldError(() => _confirmPasswordError = null);
+              } else {
+                setState(() {});
+              }
+            },
             onSubmitted: (_) => _submit(),
-            suffixIcon: _visibilityButton(
-              visible: _confirmPasswordVisible,
+            suffixIcon: IconButton(
+              tooltip: _confirmPasswordVisible
+                  ? 'Hide password'
+                  : 'Show password',
               onPressed: () => setState(
                 () => _confirmPasswordVisible = !_confirmPasswordVisible,
+              ),
+              icon: Icon(
+                _confirmPasswordVisible
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                size: 20,
               ),
             ),
           ),
@@ -431,169 +388,69 @@ class _RegisterScreenState extends State<RegisterScreen>
           const SizedBox(height: 18),
           PrimaryButton(
             label: 'Register',
-            onPressed: _isLoading ? null : _submit,
+            onPressed: _canRegister ? _submit : null,
             isLoading: _isLoading,
           ),
-          const SizedBox(height: 18),
-          _buildDivider(brightness),
+          const SizedBox(height: 17),
+          const _OrDivider(),
           const SizedBox(height: 15),
           SocialButton(
             label: 'Continue with Google',
             icon: const Text(
               'G',
               style: TextStyle(
-                fontFamily: 'Poppins',
                 color: Color(0xFF4285F4),
-                fontSize: 17,
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
             ),
             onPressed: _isLoading ? null : _signInWithGoogle,
           ),
+          const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('Already have an account? '),
+              TextButton(
+                onPressed: _isLoading
+                    ? null
+                    : () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const LoginScreen(),
+                        ),
+                      ),
+                child: const Text('Login'),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
+}
 
-  Widget _field({
-    required String label,
-    required String hint,
-    required TextEditingController controller,
-    required String? error,
-    required IconData icon,
-    required ValueChanged<String> onChanged,
-    TextInputType? keyboardType,
-    TextInputAction? action,
-    bool obscure = false,
-    Widget? suffixIcon,
-    ValueChanged<String>? onSubmitted,
-  }) {
-    return CustomTextField(
-      label: label,
-      hintText: hint,
-      controller: controller,
-      errorText: error,
-      prefixIcon: icon,
-      keyboardType: keyboardType,
-      textInputAction: action,
-      obscureText: obscure,
-      suffixIcon: suffixIcon,
-      onChanged: onChanged,
-      onSubmitted: onSubmitted,
-    );
-  }
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
 
-  Widget _visibilityButton({
-    required bool visible,
-    required VoidCallback onPressed,
-  }) {
-    return IconButton(
-      tooltip: visible ? 'Hide password' : 'Show password',
-      onPressed: onPressed,
-      icon: Icon(
-        visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-        size: 19,
-      ),
-    );
-  }
-
-  void _clearError(VoidCallback clear) {
-    setState(clear);
-  }
-
-  Widget _buildPaperHeader(Brightness brightness) {
-    final color = AppTheme.border(brightness);
-    return Column(
-      children: [
-        Row(
-          children: [
-            Text(
-              'NAME',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                color: color,
-                fontSize: 8,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Expanded(child: Container(height: 1.2, color: color)),
-            const SizedBox(width: 14),
-            Text(
-              'ROLL NO.',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                color: color,
-                fontSize: 8,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
-              ),
-            ),
-            const SizedBox(width: 6),
-            SizedBox(width: 46, child: Container(height: 1.2, color: color)),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Container(height: 1, color: color.withValues(alpha: 0.3)),
-      ],
-    );
-  }
-
-  Widget _buildDivider(Brightness brightness) {
-    final color = AppTheme.border(brightness);
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.outlineVariant;
     return Row(
       children: [
-        Expanded(child: Container(height: 1.5, color: color)),
+        Expanded(child: Divider(color: color)),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Text(
             'or',
             style: TextStyle(
-              fontFamily: 'Poppins',
-              color: color,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 11,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
-        Expanded(child: Container(height: 1.5, color: color)),
-      ],
-    );
-  }
-
-  Widget _buildLoginLink() {
-    final color = Theme.of(context).colorScheme.onSurface;
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          'Already have an account?',
-          style: TextStyle(
-            fontFamily: 'Poppins',
-            color: color,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        GestureDetector(
-          onTap: () => Navigator.of(context).pop(),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 5, vertical: 8),
-            child: Text(
-              'Login',
-              style: TextStyle(
-                fontFamily: 'Poppins',
-                color: AppTheme.indigo,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                decoration: TextDecoration.underline,
-                decorationThickness: 1.5,
-              ),
-            ),
-          ),
-        ),
+        Expanded(child: Divider(color: color)),
       ],
     );
   }

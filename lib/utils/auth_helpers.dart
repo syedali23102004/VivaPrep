@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
-
 /// Shared input validation for the login and registration forms.
 class AuthValidation {
   AuthValidation._();
@@ -25,10 +23,7 @@ class AuthValidation {
   static String? loginIdentifier(String value) {
     final identifier = value.trim();
     if (identifier.isEmpty) return 'Username or email is required';
-    if (identifier.contains('@')) {
-      return isValidEmail(identifier) ? null : 'Enter a valid email address';
-    }
-    return identifier.length >= 3 ? null : 'Use at least 3 characters';
+    return identifier.contains('@') ? email(identifier) : username(identifier);
   }
 
   static String? username(String value) {
@@ -41,78 +36,41 @@ class AuthValidation {
   }
 }
 
-/// Draws the ruled-paper backdrop used by both authentication screens.
-class PaperRulePainter extends CustomPainter {
-  const PaperRulePainter(this.brightness);
-
-  final Brightness brightness;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final isDark = brightness == Brightness.dark;
-    final rulePaint = Paint()
-      ..color = (isDark ? AppTheme.cream : AppTheme.indigo).withValues(
-        alpha: isDark ? 0.075 : 0.085,
-      )
-      ..strokeWidth = 1;
-    final marginPaint = Paint()
-      ..color = AppTheme.pink.withValues(alpha: isDark ? 0.19 : 0.24)
-      ..strokeWidth = 1.2;
-    for (double y = 27; y < size.height; y += 31) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), rulePaint);
-    }
-    canvas.drawLine(const Offset(24, 0), Offset(24, size.height), marginPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant PaperRulePainter oldDelegate) =>
-      oldDelegate.brightness != brightness;
-}
-
-/// Presents success and failure messages in the shared neo-brutalist style.
 void showAuthMessage(
   BuildContext context,
   String message, {
   bool isError = false,
 }) {
-  final brightness = Theme.of(context).brightness;
-  final borderColor = AppTheme.border(brightness);
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        backgroundColor: const Color(0xFF0F172A),
+        elevation: 2,
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 3),
-        padding: EdgeInsets.zero,
-        content: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(
-            color: isError ? AppTheme.pink : AppTheme.teal,
-            border: Border.all(
-              color: borderColor,
-              width: AppTheme.borderWidth,
-            ),
-            borderRadius: BorderRadius.circular(AppTheme.cornerRadius),
-            boxShadow: [AppTheme.hardShadow(brightness)],
-          ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        content: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
           child: Row(
             children: [
               Icon(
-                isError ? Icons.priority_high_rounded : Icons.check_rounded,
-                color: AppTheme.ink,
-                size: 20,
+                isError
+                    ? Icons.error_outline_rounded
+                    : Icons.check_circle_outline_rounded,
+                color: isError
+                    ? const Color(0xFFEF4444)
+                    : const Color(0xFF34D399),
+                size: 21,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 11),
               Expanded(
                 child: Text(
                   message,
                   style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    color: AppTheme.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 13,
                   ),
                 ),
               ),

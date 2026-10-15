@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
-
 class RoleToggle extends StatelessWidget {
   const RoleToggle({
     super.key,
@@ -14,18 +12,14 @@ class RoleToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.surface(brightness),
-        border: Border.all(
-          color: AppTheme.border(brightness),
-          width: AppTheme.borderWidth,
-        ),
-        borderRadius: BorderRadius.circular(AppTheme.cornerRadius),
-        boxShadow: [AppTheme.hardShadow(brightness)],
-      ),
       padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: [
           _RoleTab(
@@ -34,7 +28,6 @@ class RoleToggle extends StatelessWidget {
             isSelected: selectedRole == 'Student',
             onTap: () => onChanged('Student'),
           ),
-          const SizedBox(width: 5),
           _RoleTab(
             label: 'Teacher',
             icon: Icons.cast_for_education_rounded,
@@ -62,26 +55,26 @@ class _RoleTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
+    final colorScheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Expanded(
       child: Semantics(
         button: true,
         selected: isSelected,
-        child: GestureDetector(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
           onTap: onTap,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutBack,
-            constraints: const BoxConstraints(minHeight: 48),
+            duration: const Duration(milliseconds: 180),
+            constraints: const BoxConstraints(minHeight: 46),
             decoration: BoxDecoration(
-              color: isSelected ? AppTheme.indigo : Colors.transparent,
-              border: Border.all(
-                color: isSelected
-                    ? AppTheme.border(brightness)
-                    : Colors.transparent,
-                width: AppTheme.borderWidth,
-              ),
+              color: isSelected
+                  ? (isDark ? const Color(0xFF1F2A44) : colorScheme.surface)
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(10),
+              border: isSelected
+                  ? Border.all(color: colorScheme.outline, width: 1)
+                  : null,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -90,23 +83,16 @@ class _RoleTab extends StatelessWidget {
                   icon,
                   size: 17,
                   color: isSelected
-                      ? Colors.white
-                      : Theme.of(context).colorScheme.onSurface,
+                      ? colorScheme.primary
+                      : colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Poppins',
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isSelected
-                          ? Colors.white
-                          : Theme.of(context).colorScheme.onSurface,
-                    ),
+                const SizedBox(width: 7),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
                   ),
                 ),
               ],
