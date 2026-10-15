@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "272460261662",
+    "project_id": "vivaprep-13e2d",
+    "storage_bucket": "vivaprep-13e2d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:272460261662:android:b5331f2e475f8fd376c10f",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "272460261662-lctbr7m56gvf50896mn3edqr2r8ig5hr.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbVi29SPUUnDJNyDixQngDei0iLAVoqHc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "272460261662-lctbr7m56gvf50896mn3edqr2r8ig5hr.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "272460261662-plr6a4303rtnibblogkddkj3o3okrhik.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.flutterApplication1"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
