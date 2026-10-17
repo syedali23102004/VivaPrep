@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "272460261662-5defn9ictr7lmfif76q9hdbobr2ii8rr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.flutter_application_1",
+            "certificate_hash": "08671dde9ddce050e6b78e191a73c40a21562bd0"
+          }
+        },
+        {
           "client_id": "272460261662-lctbr7m56gvf50896mn3edqr2r8ig5hr.apps.googleusercontent.com",
           "client_type": 3
         }

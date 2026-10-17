@@ -201,7 +201,10 @@ class FirebaseAuthService implements AuthService {
           firebase_auth.GoogleAuthProvider(),
         );
       } else {
-        _googleSignInInitialization ??= _googleSignIn.initialize();
+        _googleSignInInitialization ??= _googleSignIn.initialize(
+          serverClientId:
+              '272460261662-lctbr7m56gvf50896mn3edqr2r8ig5hr.apps.googleusercontent.com',
+        );
         await _googleSignInInitialization;
         final googleUser = await _googleSignIn.authenticate();
         final googleAuthentication = googleUser.authentication;
