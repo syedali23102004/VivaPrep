@@ -1,0 +1,241 @@
+import '../../models/question.dart';
+
+const List<Question> computerNetworksQuestions = [
+  Question(
+    id: 'cn-01',
+    subjectId: 'computer-networks',
+    topic: 'OSI model',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text:
+        'Which OSI layer is responsible for routing packets between networks?',
+    options: ['Data link', 'Network', 'Session', 'Presentation'],
+    correctIndex: 1,
+    explanation:
+        'The network layer handles logical addressing and routing across interconnected networks.',
+  ),
+  Question(
+    id: 'cn-02',
+    subjectId: 'computer-networks',
+    topic: 'Transport protocols',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'Which transport protocol provides a reliable, ordered byte stream?',
+    options: ['UDP', 'ARP', 'ICMP', 'TCP'],
+    correctIndex: 3,
+    explanation:
+        'TCP provides reliable, ordered byte-stream delivery using acknowledgements and retransmissions.',
+  ),
+  Question(
+    id: 'cn-03',
+    subjectId: 'computer-networks',
+    topic: 'IP addressing',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'What does an IP address identify at the network layer?',
+    options: [
+      'A network interface’s logical address for routing',
+      'A process in the application',
+      'A website’s HTML document',
+      'A physical cable type',
+    ],
+    correctIndex: 0,
+    explanation:
+        'IP addresses are logical network-layer addresses used to deliver packets toward interfaces.',
+  ),
+  Question(
+    id: 'cn-04',
+    subjectId: 'computer-networks',
+    topic: 'DNS',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'What is the main role of DNS?',
+    options: [
+      'Encrypt all transport traffic',
+      'Resolve domain names to resource records such as IP addresses',
+      'Assign CPU time slices',
+      'Detect every network intrusion',
+    ],
+    correctIndex: 1,
+    explanation:
+        'DNS is a distributed naming system that returns records, commonly mapping host names to IP addresses.',
+  ),
+  Question(
+    id: 'cn-05',
+    subjectId: 'computer-networks',
+    topic: 'Ethernet',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'What does a switch commonly use to forward Ethernet frames?',
+    options: [
+      'A DNS cache',
+      'A TCP sequence-number table only',
+      'A learned MAC-address table',
+      'A process page table',
+    ],
+    correctIndex: 2,
+    explanation:
+        'A layer-2 switch learns source MAC addresses and forwards known unicast frames using its forwarding table.',
+  ),
+  Question(
+    id: 'cn-06',
+    subjectId: 'computer-networks',
+    topic: 'Transport protocols',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'What does UDP provide compared with TCP?',
+    options: [
+      'Reliable ordered delivery with retransmission',
+      'A network-layer routing protocol',
+      'Guaranteed congestion-free delivery',
+      'A connectionless datagram service without built-in delivery guarantees',
+    ],
+    correctIndex: 3,
+    explanation:
+        'UDP sends datagrams without TCP’s connection setup, retransmission, or ordered-delivery guarantees.',
+  ),
+  Question(
+    id: 'cn-07',
+    subjectId: 'computer-networks',
+    topic: 'Subnetting',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text:
+        'How many usable host addresses are available in a conventional IPv4 /26 subnet?',
+    options: ['62', '64', '30', '126'],
+    correctIndex: 0,
+    explanation:
+        'A /26 leaves 6 host bits, giving 64 addresses; traditionally the network and broadcast addresses are not assigned to hosts.',
+  ),
+  Question(
+    id: 'cn-08',
+    subjectId: 'computer-networks',
+    topic: 'TCP',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'What is the purpose of TCP’s three-way handshake?',
+    options: [
+      'Encrypt application data',
+      'Establish connection state and synchronize initial sequence numbers',
+      'Resolve a hostname',
+      'Guarantee that the application will respond',
+    ],
+    correctIndex: 1,
+    explanation:
+        'SYN, SYN-ACK, and ACK establish both peers’ connection state and initial sequence numbers.',
+  ),
+  Question(
+    id: 'cn-09',
+    subjectId: 'computer-networks',
+    topic: 'Congestion control',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'What is TCP congestion control primarily intended to prevent?',
+    options: [
+      'Every packet from having a checksum',
+      'IP addresses from being assigned',
+      'Overloading the network path with more traffic than it can handle',
+      'Applications from opening sockets',
+    ],
+    correctIndex: 2,
+    explanation:
+        'TCP adjusts its sending rate in response to congestion signals to reduce overload and improve sharing.',
+  ),
+  Question(
+    id: 'cn-10',
+    subjectId: 'computer-networks',
+    topic: 'Routing',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'Which routing protocol is a link-state interior gateway protocol?',
+    options: ['RIP', 'BGP', 'HTTP', 'OSPF'],
+    correctIndex: 3,
+    explanation:
+        'OSPF distributes link-state information within an autonomous system and computes shortest paths.',
+  ),
+  Question(
+    id: 'cn-15',
+    subjectId: 'computer-networks',
+    topic: 'Network layer',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'In Network layer, what best describes IP forwarding?',
+    options: [
+      'Uses a routing table to select a next hop for a destination prefix',
+      'Identifies an application endpoint at a host for transport-layer demultiplexing',
+      'Communicates the outcome category of an HTTP request',
+      'A set of interfaces that receive a link-layer broadcast',
+    ],
+    correctIndex: 0,
+    explanation:
+        'This tests the definition of IP forwarding: uses a routing table to select a next hop for a destination prefix.',
+  ),
+  Question(
+    id: 'cn-17',
+    subjectId: 'computer-networks',
+    topic: 'IPv4',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'In IPv4, what best describes Subnet mask?',
+    options: [
+      'Uses ICMPv6 messages for local address resolution and router discovery',
+      'Identifies an application endpoint at a host for transport-layer demultiplexing',
+      'Separates network prefix bits from host bits',
+      'Communicates the outcome category of an HTTP request',
+    ],
+    correctIndex: 2,
+    explanation:
+        'This tests the definition of Subnet mask: separates network prefix bits from host bits.',
+  ),
+  Question(
+    id: 'cn-19',
+    subjectId: 'computer-networks',
+    topic: 'IPv6',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'In IPv6, what best describes Neighbor Discovery?',
+    options: [
+      'Uses ICMPv6 messages for local address resolution and router discovery',
+      'Learns source MAC addresses and associates them with ingress ports',
+      'An address range intended for internal networks and not globally routed on the public Internet',
+      'Identifies an application endpoint at a host for transport-layer demultiplexing',
+    ],
+    correctIndex: 0,
+    explanation:
+        'This tests the definition of Neighbor Discovery: uses ICMPv6 messages for local address resolution and router discovery.',
+  ),
+  Question(
+    id: 'cn-21',
+    subjectId: 'computer-networks',
+    topic: 'Transport',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'In Transport, what best describes TCP flow control?',
+    options: [
+      'Distributes topology information so routers compute shortest paths locally',
+      'Learns source MAC addresses and associates them with ingress ports',
+      'Uses the advertised receive window to limit data sent beyond receiver capacity',
+      'An address range intended for internal networks and not globally routed on the public Internet',
+    ],
+    correctIndex: 2,
+    explanation:
+        'This tests the definition of TCP flow control: uses the advertised receive window to limit data sent beyond receiver capacity.',
+  ),
+  Question(
+    id: 'cn-30',
+    subjectId: 'computer-networks',
+    topic: 'Security',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'In Security, what best describes TLS certificate?',
+    options: [
+      'A set of interfaces that receive a link-layer broadcast',
+      'Uses ICMPv6 messages for local address resolution and router discovery',
+      'Identifies an application endpoint at a host for transport-layer demultiplexing',
+      'Binds a public key to an identity through a certificate authority signature',
+    ],
+    correctIndex: 3,
+    explanation:
+        'This tests the definition of TLS certificate: binds a public key to an identity through a certificate authority signature.',
+  ),
+];

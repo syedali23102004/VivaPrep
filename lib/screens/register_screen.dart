@@ -10,7 +10,6 @@ import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/role_toggle.dart';
 import '../widgets/social_button.dart';
-import 'home_screen.dart';
 import 'login_screen.dart';
 
 enum _UsernameStatus { idle, invalid, checking, available, taken }
@@ -168,7 +167,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final user = await FirebaseAuthService.instance.register(
+      await FirebaseAuthService.instance.register(
         name,
         username,
         email,
@@ -176,10 +175,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _selectedRole,
       );
       if (!mounted) return;
-      showAuthMessage(context, 'Account created. Welcome to VivaPrep!');
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => HomeScreen(user: user)),
-      );
+      Navigator.of(context).pop();
     } on AuthException catch (error) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -195,12 +191,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (_isLoading) return;
     setState(() => _isLoading = true);
     try {
-      final user = await FirebaseAuthService.instance.signInWithGoogle();
+      await FirebaseAuthService.instance.signInWithGoogle();
       if (!mounted) return;
-      showAuthMessage(context, 'Signed in with Google.');
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => HomeScreen(user: user)),
-      );
+      Navigator.of(context).pop();
     } on AuthException catch (error) {
       if (!mounted) return;
       setState(() => _isLoading = false);

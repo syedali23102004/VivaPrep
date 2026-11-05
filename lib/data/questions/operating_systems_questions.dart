@@ -1,0 +1,251 @@
+import '../../models/question.dart';
+
+const List<Question> operatingSystemsQuestions = [
+  Question(
+    id: 'os-01',
+    subjectId: 'operating-systems',
+    topic: 'Processes',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'What is a process?',
+    options: [
+      'A program in execution with its associated state',
+      'A source-code comment',
+      'A physical disk sector',
+      'A CPU instruction set',
+    ],
+    correctIndex: 0,
+    explanation:
+        'A process is an executing program together with its execution context and allocated resources.',
+  ),
+  Question(
+    id: 'os-02',
+    subjectId: 'operating-systems',
+    topic: 'Threads',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'Which resource is generally shared by threads in the same process?',
+    options: [
+      'Program counter',
+      'Address space',
+      'Register set',
+      'Thread stack',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Threads of a process generally share its address space and resources, while each has its own stack and execution state.',
+  ),
+  Question(
+    id: 'os-03',
+    subjectId: 'operating-systems',
+    topic: 'Scheduling',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text:
+        'Which scheduling algorithm assigns each ready process a time quantum in rotation?',
+    options: ['Shortest job first', 'FCFS only', 'Round robin', 'LIFO'],
+    correctIndex: 2,
+    explanation:
+        'Round-robin scheduling gives each ready process a time slice before moving it to the end of the queue.',
+  ),
+  Question(
+    id: 'os-04',
+    subjectId: 'operating-systems',
+    topic: 'Deadlocks',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'Which condition is necessary for a deadlock?',
+    options: [
+      'Preemption of every resource',
+      'A single process in the system',
+      'No resource allocation',
+      'Circular wait',
+    ],
+    correctIndex: 3,
+    explanation:
+        'Circular wait is one of the four Coffman conditions; all four are necessary for a resource deadlock.',
+  ),
+  Question(
+    id: 'os-05',
+    subjectId: 'operating-systems',
+    topic: 'Virtual memory',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'What does a page fault indicate?',
+    options: [
+      'A referenced virtual-memory page is not currently mapped in physical memory',
+      'The CPU has executed an invalid opcode in every case',
+      'A disk has necessarily failed',
+      'The process has used no memory',
+    ],
+    correctIndex: 0,
+    explanation:
+        'A page fault traps to the operating system when a memory access needs translation or a page not presently resident.',
+  ),
+  Question(
+    id: 'os-06',
+    subjectId: 'operating-systems',
+    topic: 'Synchronization',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'What is the purpose of a mutex?',
+    options: [
+      'Translate virtual addresses',
+      'Provide mutual exclusion around a critical section',
+      'Choose a disk block size',
+      'Increase a process priority automatically',
+    ],
+    correctIndex: 1,
+    explanation:
+        'A mutex allows one thread at a time to hold a lock guarding shared state or a critical section.',
+  ),
+  Question(
+    id: 'os-07',
+    subjectId: 'operating-systems',
+    topic: 'System calls',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'What is a system call?',
+    options: [
+      'A call that can only be made by a hardware interrupt',
+      'A function that always runs in user mode',
+      'A controlled request from a program for an operating-system service',
+      'A method for compiling source code',
+    ],
+    correctIndex: 2,
+    explanation:
+        'System calls provide a defined interface for user programs to request privileged OS operations.',
+  ),
+  Question(
+    id: 'os-08',
+    subjectId: 'operating-systems',
+    topic: 'Page replacement',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'Which page-replacement algorithm can exhibit Belady’s anomaly?',
+    options: ['LRU', 'OPT', 'Stack-based LRU', 'FIFO'],
+    correctIndex: 3,
+    explanation:
+        'FIFO can incur more page faults with additional frames; stack algorithms such as LRU do not exhibit this anomaly.',
+  ),
+  Question(
+    id: 'os-09',
+    subjectId: 'operating-systems',
+    topic: 'Deadlock avoidance',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text:
+        'What does Banker’s algorithm test before granting a resource request?',
+    options: [
+      'Whether every process requests the same resources',
+      'Whether the resulting state is safe',
+      'Whether the system has no blocked processes',
+      'Whether all resources are permanently available',
+    ],
+    correctIndex: 1,
+    explanation:
+        'The algorithm grants a request only if the allocation leaves a safe sequence in which all processes can finish.',
+  ),
+  Question(
+    id: 'os-10',
+    subjectId: 'operating-systems',
+    topic: 'Memory management',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'What is the purpose of a Translation Lookaside Buffer (TLB)?',
+    options: [
+      'Store every process’s file contents',
+      'Schedule disk requests',
+      'Cache recent virtual-to-physical address translations',
+      'Replace the page table in main memory',
+    ],
+    correctIndex: 2,
+    explanation:
+        'A TLB is a small cache of page-table translations that can reduce address-translation latency.',
+  ),
+  Question(
+    id: 'os-11',
+    subjectId: 'operating-systems',
+    topic: 'Process states',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'What does the ready state mean for a process?',
+    options: [
+      'It is waiting to be assigned a CPU',
+      'It is blocked for an I/O operation',
+      'It has terminated',
+      'It is currently executing on a CPU',
+    ],
+    correctIndex: 0,
+    explanation:
+        'A ready process has the resources needed to run except for a CPU allocation.',
+  ),
+  Question(
+    id: 'os-14',
+    subjectId: 'operating-systems',
+    topic: 'File systems',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'What information does a file descriptor typically represent?',
+    options: [
+      'The contents of every file on a disk',
+      'A process scheduling priority',
+      'The physical address of the CPU',
+      'A process-local handle referring to an open file or I/O object',
+    ],
+    correctIndex: 3,
+    explanation:
+        'A file descriptor is a small handle used by a process to refer to an open file or another supported I/O resource.',
+  ),
+  Question(
+    id: 'os-22',
+    subjectId: 'operating-systems',
+    topic: 'Paging',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'In paging, what is a page table used for?',
+    options: [
+      'To map file names to directories',
+      'To choose a CPU scheduling quantum',
+      'To record the order of keyboard input',
+      'To map a process’s virtual pages to physical frames and associated status',
+    ],
+    correctIndex: 3,
+    explanation:
+        'Page tables hold virtual-to-physical translation information and commonly include protection and status bits.',
+  ),
+  Question(
+    id: 'os-25',
+    subjectId: 'operating-systems',
+    topic: 'I/O systems',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'What is a common advantage of DMA for device I/O?',
+    options: [
+      'It removes the need for a device controller',
+      'It guarantees that I/O never blocks',
+      'It lets a device transfer data to or from memory with less CPU involvement per byte',
+      'It makes virtual addresses identical to physical addresses',
+    ],
+    correctIndex: 2,
+    explanation:
+        'Direct memory access allows a controller to transfer blocks between a device and memory without the CPU handling every byte.',
+  ),
+  Question(
+    id: 'os-28',
+    subjectId: 'operating-systems',
+    topic: 'Virtual memory',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'What is thrashing in a virtual-memory system?',
+    options: [
+      'The CPU executes only kernel instructions',
+      'The system spends excessive time paging instead of doing useful work',
+      'A process permanently holds every page frame',
+      'A disk scheduler stops reordering requests',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Thrashing occurs when memory pressure causes a high page-fault rate and the system spends much of its time moving pages.',
+  ),
+];

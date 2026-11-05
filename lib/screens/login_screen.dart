@@ -7,7 +7,6 @@ import '../widgets/auth_screen_shell.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/social_button.dart';
-import 'home_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -58,15 +57,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final user = await FirebaseAuthService.instance.login(
-        identifier,
-        password,
-      );
+      await FirebaseAuthService.instance.login(identifier, password);
       if (!mounted) return;
-      showAuthMessage(context, 'Login successful. Welcome to VivaPrep!');
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => HomeScreen(user: user)),
-      );
     } on AuthException catch (error) {
       if (!mounted) return;
       setState(() => _isLoading = false);
@@ -82,12 +74,8 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_isLoading) return;
     setState(() => _isLoading = true);
     try {
-      final user = await FirebaseAuthService.instance.signInWithGoogle();
+      await FirebaseAuthService.instance.signInWithGoogle();
       if (!mounted) return;
-      showAuthMessage(context, 'Signed in with Google.');
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute<void>(builder: (_) => HomeScreen(user: user)),
-      );
     } on AuthException catch (error) {
       if (!mounted) return;
       setState(() => _isLoading = false);

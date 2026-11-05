@@ -1,0 +1,261 @@
+import '../../models/question.dart';
+
+const List<Question> artificialIntelligenceQuestions = [
+  Question(
+    id: 'ai-01',
+    subjectId: 'ai',
+    topic: 'Machine learning',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'In supervised learning, what is provided during training?',
+    options: [
+      'Only unlabeled inputs',
+      'Examples paired with target labels or values',
+      'Only a reward signal from actions',
+      'No training data',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Supervised learning uses labeled examples to learn a mapping from inputs to known targets.',
+  ),
+  Question(
+    id: 'ai-02',
+    subjectId: 'ai',
+    topic: 'Search',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text:
+        'In an unweighted graph, which search finds a path with the fewest edges?',
+    options: [
+      'Depth-first search',
+      'Greedy descent',
+      'Random walk',
+      'Breadth-first search',
+    ],
+    correctIndex: 3,
+    explanation:
+        'BFS explores vertices in layers, so the first discovered path uses the fewest edges.',
+  ),
+  Question(
+    id: 'ai-03',
+    subjectId: 'ai',
+    topic: 'Machine learning',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'What is a common goal of a classification model?',
+    options: [
+      'Predict a discrete category',
+      'Predict only a continuous measurement',
+      'Sort source files',
+      'Compress every input losslessly',
+    ],
+    correctIndex: 0,
+    explanation:
+        'Classification maps an input to one of a set of discrete classes.',
+  ),
+  Question(
+    id: 'ai-04',
+    subjectId: 'ai',
+    topic: 'Machine learning',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'What is overfitting?',
+    options: [
+      'A model is too simple to fit even training data',
+      'A model fits training-specific patterns and generalizes poorly',
+      'A model has no parameters',
+      'A training set contains only labels',
+    ],
+    correctIndex: 1,
+    explanation:
+        'An overfit model captures noise or peculiarities of training data rather than general patterns.',
+  ),
+  Question(
+    id: 'ai-05',
+    subjectId: 'ai',
+    topic: 'Search',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text:
+        'What condition makes A* graph search optimal with the usual graph-search assumptions?',
+    options: [
+      'A heuristic that always overestimates',
+      'A depth limit of one',
+      'An admissible heuristic, with appropriate handling of repeated states',
+      'Negative edge costs',
+    ],
+    correctIndex: 2,
+    explanation:
+        'An admissible heuristic never overestimates remaining cost; graph-search implementations must also manage revisits correctly.',
+  ),
+  Question(
+    id: 'ai-06',
+    subjectId: 'ai',
+    topic: 'Machine learning',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'Why keep a validation set separate from the training set?',
+    options: [
+      'To increase the number of training labels automatically',
+      'To eliminate the need for a test set',
+      'To guarantee zero generalization error',
+      'To tune model choices without evaluating on the final test set',
+    ],
+    correctIndex: 3,
+    explanation:
+        'Validation data supports model and hyperparameter selection while reserving test data for a less biased final evaluation.',
+  ),
+  Question(
+    id: 'ai-07',
+    subjectId: 'ai',
+    topic: 'Neural networks',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'What is the role of an activation function in a neural network?',
+    options: [
+      'Introduce nonlinearity into the model',
+      'Sort the training examples',
+      'Choose a database key',
+      'Guarantee the global optimum',
+    ],
+    correctIndex: 0,
+    explanation:
+        'Nonlinear activations let stacked layers represent functions beyond a single linear transformation.',
+  ),
+  Question(
+    id: 'ai-08',
+    subjectId: 'ai',
+    topic: 'Machine learning',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'What does gradient descent use to update model parameters?',
+    options: [
+      'A random label permutation at every step',
+      'The gradient of the objective to move toward lower objective values',
+      'The largest training example only',
+      'A guarantee that every local minimum is global',
+    ],
+    correctIndex: 1,
+    explanation:
+        'Gradient descent adjusts parameters opposite the gradient, often using a learning rate to control step size.',
+  ),
+  Question(
+    id: 'ai-09',
+    subjectId: 'ai',
+    topic: 'Machine learning',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'What is data leakage in model evaluation?',
+    options: [
+      'A model uses a validation set once',
+      'The dataset is stored in a compressed file',
+      'Information unavailable at prediction time improperly influences training or evaluation',
+      'A feature has a missing value',
+    ],
+    correctIndex: 2,
+    explanation:
+        'Leakage lets information that would not legitimately be available at prediction time inflate evaluation results.',
+  ),
+  Question(
+    id: 'ai-10',
+    subjectId: 'ai',
+    topic: 'Reinforcement learning',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'In reinforcement learning, what is the role of a policy?',
+    options: [
+      'Store the complete training dataset',
+      'Measure only classification accuracy',
+      'Guarantee the environment is deterministic',
+      'Map states (or observations) to actions',
+    ],
+    correctIndex: 3,
+    explanation:
+        'A policy specifies how an agent selects actions based on its state or observation.',
+  ),
+  Question(
+    id: 'artificial_intelligence-11',
+    subjectId: 'ai',
+    topic: 'Search',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'In Search, what best describes Breadth-first search?',
+    options: [
+      'Explores nodes in increasing depth and is complete for finite branching with unit-cost steps',
+      'Never overestimates the remaining optimal path cost',
+      'Works backward from a query to determine which facts or rules support it',
+      'Updates parameters iteratively in a direction that reduces an objective function',
+    ],
+    correctIndex: 0,
+    explanation:
+        'This tests the definition of Breadth-first search: explores nodes in increasing depth and is complete for finite branching with unit-cost steps.',
+  ),
+  Question(
+    id: 'artificial_intelligence-13',
+    subjectId: 'ai',
+    topic: 'Search',
+    difficulty: 'Easy',
+    type: 'MCQ',
+    text: 'In Search, what best describes Uniform-cost search?',
+    options: [
+      'Searches over states and actions to find a sequence reaching a goal',
+      'Never overestimates the remaining optimal path cost',
+      'Expands the frontier node with the lowest accumulated path cost',
+      'Works backward from a query to determine which facts or rules support it',
+    ],
+    correctIndex: 2,
+    explanation:
+        'This tests the definition of Uniform-cost search: expands the frontier node with the lowest accumulated path cost.',
+  ),
+  Question(
+    id: 'artificial_intelligence-18',
+    subjectId: 'ai',
+    topic: 'Knowledge representation',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'In Knowledge representation, what best describes First-order logic?',
+    options: [
+      'Introduces nonlinearity into a neural network’s transformations',
+      'Explores nodes in increasing depth and is complete for finite branching with unit-cost steps',
+      'Chooses a game action assuming both players act optimally in a zero-sum game',
+      'Represents objects, predicates, and quantified relationships',
+    ],
+    correctIndex: 3,
+    explanation:
+        'This tests the definition of First-order logic: represents objects, predicates, and quantified relationships.',
+  ),
+  Question(
+    id: 'artificial_intelligence-20',
+    subjectId: 'ai',
+    topic: 'Knowledge representation',
+    difficulty: 'Medium',
+    type: 'MCQ',
+    text: 'In Knowledge representation, what best describes Backward chaining?',
+    options: [
+      'Learns a mapping from labeled examples',
+      'Works backward from a query to determine which facts or rules support it',
+      'Introduces nonlinearity into a neural network’s transformations',
+      'Explores nodes in increasing depth and is complete for finite branching with unit-cost steps',
+    ],
+    correctIndex: 1,
+    explanation:
+        'This tests the definition of Backward chaining: works backward from a query to determine which facts or rules support it.',
+  ),
+  Question(
+    id: 'artificial_intelligence-29',
+    subjectId: 'ai',
+    topic: 'Planning',
+    difficulty: 'Hard',
+    type: 'MCQ',
+    text: 'In Planning, what best describes State-space planning?',
+    options: [
+      'Introduces nonlinearity into a neural network’s transformations',
+      'Explores a branch deeply before backtracking and may not terminate in infinite spaces',
+      'Searches over states and actions to find a sequence reaching a goal',
+      'Removes minimax branches that cannot affect the final decision',
+    ],
+    correctIndex: 2,
+    explanation:
+        'This tests the definition of State-space planning: searches over states and actions to find a sequence reaching a goal.',
+  ),
+];
