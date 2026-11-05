@@ -1,6 +1,23 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userHasRole(role) {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid))
+          .data.role == role;
+    }
+
+    function ownsClass(classId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/classes/$(classId))
+        && get(/databases/$(database)/documents/classes/$(classId))
+          .data.teacherId == request.auth.uid;
+    }
+
     match /usernames/{name} {
       allow get: if true;
       allow list: if false;
@@ -12,7 +29,226 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role in ['Student', 'Teacher'];
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /joinCodes/{code} {
+      allow get: if userHasRole('Student') || userHasRole('Teacher');
+      allow list: if false;
+
+      allow create: if userHasRole('Teacher')
+        && request.resource.data.keys().hasAll(['classId'])
+        && request.resource.data.keys().hasOnly(['classId'])
+        && request.resource.data.classId is string
+        && getAfter(
+          /databases/$(database)/documents/classes/$(request.resource.data.classId)
+        ).data.teacherId == request.auth.uid
+        && getAfter(
+          /databases/$(database)/documents/classes/$(request.resource.data.classId)
+        ).data.joinCode == code;
+
+      allow update: if false;
+
+      allow delete: if ownsClass(resource.data.classId)
+        && get(/databases/$(database)/documents/classes/$(resource.data.classId))
+          .data.joinCode == code;
+    }
+
+    match /classes/{classId} {
+      allow create: if userHasRole('Teacher')
+        && request.resource.data.keys().hasAll([
+          'classId',
+          'className',
+          'subjectId',
+          'subjectName',
+          'teacherId',
+          'teacherName',
+          'joinCode',
+          'studentIds',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'classId',
+          'className',
+          'subjectId',
+          'subjectName',
+          'teacherId',
+          'teacherName',
+          'joinCode',
+          'studentIds',
+          'createdAt'
+        ])
+        && request.resource.data.classId == classId
+        && request.resource.data.className is string
+        && request.resource.data.className.size() > 0
+        && request.resource.data.subjectId is string
+        && request.resource.data.subjectName is string
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.teacherName
+          == get(/databases/$(database)/documents/users/$(request.auth.uid))
+            .data.name
+        && request.resource.data.joinCode.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.studentIds is list
+        && request.resource.data.studentIds.size() == 0
+        && request.resource.data.createdAt is timestamp
+        && getAfter(
+          /databases/$(database)/documents/joinCodes/$(request.resource.data.joinCode)
+        ).data.classId == classId;
+
+      allow get, list: if (
+        userHasRole('Teacher')
+        && resource.data.teacherId == request.auth.uid
+      ) || (
+        userHasRole('Student')
+        && resource.data.studentIds.hasAny([request.auth.uid])
+      );
+
+      allow update: if (
+        userHasRole('Teacher')
+        && resource.data.teacherId == request.auth.uid
+        && request.resource.data.classId == classId
+        && request.resource.data.teacherId == request.auth.uid
+        && request.resource.data.joinCode == resource.data.joinCode
+        && request.resource.data.studentIds == resource.data.studentIds
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['className', 'subjectId', 'subjectName'])
+      ) || (
+        userHasRole('Teacher')
+        && resource.data.teacherId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['studentIds'])
+        && resource.data.studentIds is list
+        && request.resource.data.studentIds is list
+        && request.resource.data.studentIds.size() + 1
+          == resource.data.studentIds.size()
+        && resource.data.studentIds.hasAll(request.resource.data.studentIds)
+      ) || (
+        userHasRole('Student')
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['studentIds'])
+        && resource.data.studentIds is list
+        && request.resource.data.studentIds is list
+        && !resource.data.studentIds.hasAny([request.auth.uid])
+        && request.resource.data.studentIds.hasAny([request.auth.uid])
+        && request.resource.data.studentIds.size()
+          == resource.data.studentIds.size() + 1
+        && request.resource.data.studentIds.hasAll(resource.data.studentIds)
+        && existsAfter(
+          /databases/$(database)/documents/classes/$(classId)/members/$(request.auth.uid)
+        )
+      ) || (
+        userHasRole('Student')
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['studentIds'])
+        && resource.data.studentIds is list
+        && request.resource.data.studentIds is list
+        && resource.data.studentIds.hasAny([request.auth.uid])
+        && !request.resource.data.studentIds.hasAny([request.auth.uid])
+        && request.resource.data.studentIds.size() + 1
+          == resource.data.studentIds.size()
+        && resource.data.studentIds.hasAll(request.resource.data.studentIds)
+        && !existsAfter(
+          /databases/$(database)/documents/classes/$(classId)/members/$(request.auth.uid)
+        )
+      );
+
+      allow delete: if ownsClass(classId)
+        && resource.data.studentIds is list
+        && resource.data.studentIds.size() == 0
+        && !existsAfter(
+          /databases/$(database)/documents/joinCodes/$(resource.data.joinCode)
+        );
+
+      match /members/{studentId} {
+        allow get, list: if ownsClass(classId)
+          || (
+            userHasRole('Student')
+            && request.auth.uid == studentId
+            && get(/databases/$(database)/documents/classes/$(classId))
+              .data.studentIds.hasAny([studentId])
+          );
+
+        allow create: if userHasRole('Student')
+          && request.auth.uid == studentId
+          && request.resource.data.keys().hasAll([
+            'studentId', 'name', 'username', 'joinedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'studentId', 'name', 'username', 'joinedAt'
+          ])
+          && request.resource.data.studentId == studentId
+          && request.resource.data.name
+            == get(/databases/$(database)/documents/users/$(studentId)).data.name
+          && request.resource.data.username
+            == get(/databases/$(database)/documents/users/$(studentId))
+              .data.username
+          && request.resource.data.joinedAt is timestamp
+          && getAfter(/databases/$(database)/documents/classes/$(classId))
+            .data.studentIds.hasAny([studentId]);
+
+        allow update: if false;
+
+        allow delete: if (
+          ownsClass(classId)
+          && existsAfter(
+            /databases/$(database)/documents/classes/$(classId)
+          )
+          && !getAfter(/databases/$(database)/documents/classes/$(classId))
+            .data.studentIds.hasAny([studentId])
+        ) || (
+          userHasRole('Student')
+          && request.auth.uid == studentId
+          && existsAfter(
+            /databases/$(database)/documents/classes/$(classId)
+          )
+          && !getAfter(/databases/$(database)/documents/classes/$(classId))
+            .data.studentIds.hasAny([studentId])
+        );
+      }
+    }
+
+    match /attempts/{attemptId} {
+      allow create: if userHasRole('Student')
+        && request.resource.data.keys().hasAll([
+          'id',
+          'studentId',
+          'subjectId',
+          'subjectName',
+          'score',
+          'total',
+          'percentage',
+          'createdAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id',
+          'studentId',
+          'subjectId',
+          'subjectName',
+          'score',
+          'total',
+          'percentage',
+          'createdAt'
+        ])
+        && request.resource.data.id == attemptId
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.subjectId is string
+        && request.resource.data.subjectName is string
+        && request.resource.data.score is int
+        && request.resource.data.total is int
+        && request.resource.data.percentage is int
+        && request.resource.data.createdAt is timestamp;
+
+      allow get, list: if userHasRole('Student')
+        && resource.data.studentId == request.auth.uid;
+
+      allow update, delete: if false;
     }
   }
 }

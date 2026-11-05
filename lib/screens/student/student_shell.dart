@@ -7,6 +7,7 @@ import 'student_home_tab.dart';
 import 'student_profile_tab.dart';
 import 'practice_tab.dart';
 import 'progress_tab.dart';
+import 'student_classes_tab.dart';
 
 class StudentShell extends StatefulWidget {
   const StudentShell({
@@ -44,6 +45,7 @@ class _StudentShellState extends State<StudentShell> {
     final tabs = [
       StudentHomeTab(user: widget.user, attemptsStream: _attemptsStream),
       const PracticeTab(),
+      StudentClassesTab(user: widget.user),
       ProgressTab(
         attemptsStream: _attemptsStream,
         onPractice: () => setState(() => _selectedIndex = 1),
@@ -78,6 +80,11 @@ class _StudentShellState extends State<StudentShell> {
             icon: Icon(Icons.fitness_center_outlined),
             selectedIcon: Icon(Icons.fitness_center_rounded),
             label: 'Practice',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.class_outlined),
+            selectedIcon: Icon(Icons.class_rounded),
+            label: 'Classes',
           ),
           NavigationDestination(
             icon: Icon(Icons.insights_outlined),
