@@ -37,7 +37,7 @@ class StudentProfileTab extends StatelessWidget {
     return SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: const BoxConstraints(maxWidth: 480),
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 26, 20, 28),
             children: [
@@ -55,7 +55,7 @@ class StudentProfileTab extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   color: colors.surface,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(26),
                   border: Border.all(color: colors.outlineVariant),
                   boxShadow: const [
                     BoxShadow(
@@ -82,22 +82,6 @@ class StudentProfileTab extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.w700),
-                              ),
-                              const SizedBox(height: 7),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: colors.primary.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  user.role,
-                                  style: Theme.of(context).textTheme.labelSmall
-                                      ?.copyWith(color: colors.primary),
-                                ),
                               ),
                             ],
                           ),
@@ -147,11 +131,6 @@ class StudentProfileTab extends StatelessWidget {
                       label: 'Email',
                       value: user.email.isEmpty ? 'Not set' : user.email,
                     ),
-                    _ProfileDetail(
-                      icon: Icons.badge_outlined,
-                      label: 'Role',
-                      value: user.role,
-                    ),
                   ],
                 ),
               ),
@@ -174,7 +153,7 @@ class StudentProfileTab extends StatelessWidget {
                       color: colors.error.withValues(alpha: 0.22),
                     ),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(28),
                     ),
                   ),
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/question_bank.dart';
 import '../../models/question.dart';
 import '../../models/subject.dart';
+import '../../widgets/app_buttons.dart';
 import 'quiz_option_card.dart';
 import 'result_screen.dart';
 
@@ -27,6 +28,9 @@ class _QuizScreenState extends State<QuizScreen> {
   void initState() {
     super.initState();
     _questions = shuffledQuestionsFor(widget.subject.id);
+    if (_questions.isEmpty) {
+      debugPrint('No local questions found for subject ${widget.subject.id}.');
+    }
     _selectedAnswers = List<int?>.filled(_questions.length, null);
   }
 
@@ -82,6 +86,33 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    if (_questions.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.subject.name)),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.menu_book_outlined, size: 44),
+                const SizedBox(height: 12),
+                Text(
+                  'Questions for this subject are not available yet.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Back to practice'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final question = _questions[_currentIndex];
     final selectedAnswer = _selectedAnswers[_currentIndex];
     final isAnswered = selectedAnswer != null;
@@ -105,7 +136,7 @@ class _QuizScreenState extends State<QuizScreen> {
           top: false,
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 720),
+              constraints: const BoxConstraints(maxWidth: 480),
               child: Column(
                 children: [
                   Padding(
@@ -165,21 +196,43 @@ class _QuizScreenState extends State<QuizScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Row(
-                              children: [
-                                _QuestionChip(label: question.topic),
-                                const SizedBox(width: 8),
-                                _QuestionChip(label: question.difficulty),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Text(
-                              question.text,
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.35,
+                            Container(
+                              padding: const EdgeInsets.all(20),
+                              decoration: BoxDecoration(
+                                color: colors.surface,
+                                borderRadius: BorderRadius.circular(24),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x10111111),
+                                    blurRadius: 16,
+                                    offset: Offset(0, 5),
                                   ),
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      _QuestionChip(label: question.topic),
+                                      const SizedBox(width: 8),
+                                      _QuestionChip(label: question.difficulty),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 18),
+                                  Text(
+                                    question.text,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge
+                                        ?.copyWith(
+                                          fontSize: 23,
+                                          fontWeight: FontWeight.w500,
+                                          height: 1.28,
+                                        ),
+                                  ),
+                                ],
+                              ),
                             ),
                             const SizedBox(height: 20),
                             for (
@@ -253,17 +306,12 @@ class _QuizScreenState extends State<QuizScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 54,
-                      child: FilledButton(
-                        onPressed: isAnswered ? _advance : null,
-                        child: Text(
-                          _currentIndex == _questions.length - 1
-                              ? 'Finish'
-                              : 'Next question',
-                        ),
-                      ),
+                    child: AppPrimaryButton(
+                      onPressed: isAnswered ? _advance : null,
+                      label: _currentIndex == _questions.length - 1
+                          ? 'Finish'
+                          : 'Next',
+                      showArrow: true,
                     ),
                   ),
                 ],

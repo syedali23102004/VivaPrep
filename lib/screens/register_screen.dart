@@ -8,7 +8,6 @@ import '../utils/auth_helpers.dart';
 import '../widgets/auth_screen_shell.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/primary_button.dart';
-import '../widgets/role_toggle.dart';
 import '../widgets/social_button.dart';
 import 'login_screen.dart';
 
@@ -29,7 +28,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
   Timer? _usernameDebounce;
 
-  String _selectedRole = 'Student';
   _UsernameStatus _usernameStatus = _UsernameStatus.idle;
   String? _usernameStatusMessage;
   String? _nameError;
@@ -42,14 +40,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool get _canRegister {
     final name = _nameController.text.trim();
-    final password = _passwordController.text;
     return !_isLoading &&
         _usernameStatus == _UsernameStatus.available &&
         name.length >= 2 &&
         AuthValidation.username(_usernameController.text) == null &&
         AuthValidation.email(_emailController.text) == null &&
-        password.length >= 6 &&
-        _confirmPasswordController.text == password;
+        _passwordRules.every((satisfied) => satisfied) &&
+        _confirmPasswordController.text == _passwordController.text;
+  }
+
+  List<bool> get _passwordRules {
+    return AuthValidation.passwordRules(_passwordController.text);
   }
 
   @override
@@ -91,8 +92,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ? _UsernameStatus.available
               : _UsernameStatus.taken;
           _usernameStatusMessage = available
-              ? 'Username is available'
-              : 'Username is already taken';
+              ? 'Username available'
+              : 'Username already taken';
         });
       } on AuthException catch (error) {
         if (!mounted) return;
@@ -118,6 +119,118 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
   }
 
+  Widget _passwordGuidance() {
+    final colors = Theme.of(context).colorScheme;
+    final rules = _passwordRules;
+    final strength = rules.where((satisfied) => satisfied).length;
+    final strengthLabel = strength <= 2
+        ? 'Weak'
+        : strength <= 4
+        ? 'Medium'
+        : 'Strong';
+    final strengthColor = strength <= 2
+        ? colors.error
+        : strength <= 4
+        ? const Color(0xFFE58A16)
+        : const Color(0xFF16834B);
+    const ruleLabels = [
+      'At least 8 characters',
+      'At least one uppercase letter (A-Z)',
+      'At least one lowercase letter (a-z)',
+      'At least one number (0-9)',
+      'At least one special character',
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, left: 3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: strength / rules.length,
+                    minHeight: 5,
+                    color: strengthColor,
+                    backgroundColor: colors.outlineVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                strengthLabel,
+                style: TextStyle(
+                  color: strengthColor,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (var index = 0; index < rules.length; index++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: [
+                  Icon(
+                    rules[index]
+                        ? Icons.check_circle_rounded
+                        : Icons.radio_button_unchecked_rounded,
+                    color: rules[index]
+                        ? const Color(0xFF16834B)
+                        : colors.onSurfaceVariant,
+                    size: 14,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    ruleLabels[index],
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: rules[index]
+                          ? const Color(0xFF16834B)
+                          : colors.onSurfaceVariant,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _passwordMatchLine() {
+    final confirmation = _confirmPasswordController.text;
+    if (confirmation.isEmpty) return const SizedBox.shrink();
+    final matches = confirmation == _passwordController.text;
+    final color = matches
+        ? const Color(0xFF16834B)
+        : Theme.of(context).colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.only(top: 7, left: 3),
+      child: Row(
+        children: [
+          Icon(
+            matches
+                ? Icons.check_circle_outline_rounded
+                : Icons.cancel_outlined,
+            size: 15,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            matches ? 'Passwords match' : 'Passwords do not match',
+            style: TextStyle(color: color, fontSize: 11, height: 1.3),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _submit() async {
     if (!_canRegister) return;
     final name = _nameController.text.trim();
@@ -133,11 +246,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         : null;
     final usernameError = AuthValidation.username(username);
     final emailError = AuthValidation.email(email);
-    final passwordError = password.isEmpty
-        ? 'Password is required'
-        : password.length < 6
-        ? 'Use at least 6 characters'
-        : null;
+    final passwordError = _passwordRules.every((satisfied) => satisfied)
+        ? null
+        : 'Meet all password requirements';
     final confirmPasswordError = confirmPassword.isEmpty
         ? 'Please confirm your password'
         : confirmPassword != password
@@ -172,13 +283,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
         username,
         email,
         password,
-        _selectedRole,
       );
       if (!mounted) return;
       Navigator.of(context).pop();
     } on AuthException catch (error) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+        if (error.message == 'That username is already taken.') {
+          _usernameStatus = _UsernameStatus.taken;
+          _usernameStatusMessage = 'Username already taken';
+        }
+      });
       showAuthMessage(context, error.message, isError: true);
     } catch (error) {
       if (!mounted) return;
@@ -205,10 +321,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  void _clearFieldError(VoidCallback clear) {
-    setState(clear);
-  }
-
   Widget _usernameStatusLine() {
     final colorScheme = Theme.of(context).colorScheme;
     final (message, color, icon) = switch (_usernameStatus) {
@@ -224,12 +336,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
         null,
       ),
       _UsernameStatus.available => (
-        'Username is available',
+        'Username available',
         const Color(0xFF16834B),
         Icons.check_circle_outline_rounded,
       ),
       _UsernameStatus.taken => (
-        'Username is already taken',
+        'Username already taken',
         colorScheme.error,
         Icons.cancel_outlined,
       ),
@@ -270,7 +382,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
         children: [
           Text(
             'Create your account',
-            style: Theme.of(context).textTheme.headlineSmall,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontSize: 34,
+              fontWeight: FontWeight.w300,
+              letterSpacing: -0.9,
+            ),
           ),
           const SizedBox(height: 5),
           Text(
@@ -292,7 +408,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(height: 14),
           CustomTextField(
             label: 'Username',
-            hintText: 'Letters, numbers, and underscores',
+            hintText: '3-20 letters, numbers, or underscores',
             controller: _usernameController,
             prefixIcon: Icons.alternate_email_rounded,
             textInputAction: TextInputAction.next,
@@ -315,7 +431,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           const SizedBox(height: 14),
           CustomTextField(
             label: 'Password',
-            hintText: 'At least 6 characters',
+            hintText: 'Create a strong password',
             controller: _passwordController,
             errorText: _passwordError,
             obscureText: !_passwordVisible,
@@ -324,9 +440,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             onChanged: (_) {
               setState(() {
                 _passwordError = null;
-                if (_confirmPasswordError == 'Passwords do not match') {
-                  _confirmPasswordError = null;
-                }
+                _confirmPasswordError = null;
               });
             },
             suffixIcon: IconButton(
@@ -341,6 +455,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
           ),
+          _passwordGuidance(),
           const SizedBox(height: 14),
           CustomTextField(
             label: 'Confirm password',
@@ -350,13 +465,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             obscureText: !_confirmPasswordVisible,
             textInputAction: TextInputAction.done,
             prefixIcon: Icons.lock_outline_rounded,
-            onChanged: (_) {
-              if (_confirmPasswordError != null) {
-                _clearFieldError(() => _confirmPasswordError = null);
-              } else {
-                setState(() {});
-              }
-            },
+            onChanged: (_) => setState(() => _confirmPasswordError = null),
             onSubmitted: (_) => _submit(),
             suffixIcon: IconButton(
               tooltip: _confirmPasswordVisible
@@ -373,14 +482,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
           ),
+          _passwordMatchLine(),
           const SizedBox(height: 17),
-          RoleToggle(
-            selectedRole: _selectedRole,
-            onChanged: (role) => setState(() => _selectedRole = role),
-          ),
-          const SizedBox(height: 18),
           PrimaryButton(
-            label: 'Register',
+            label: 'Create Account',
             onPressed: _canRegister ? _submit : null,
             isLoading: _isLoading,
           ),

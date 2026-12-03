@@ -2,9 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
-import '../models/class_member.dart';
 import '../models/class_room.dart';
-import '../models/subject.dart';
 import '../utils/class_join_code.dart';
 
 class ClassService {
@@ -28,27 +26,10 @@ class ClassService {
     return uid;
   }
 
-  Stream<List<ClassRoom>> teacherClasses(String teacherId) => _classes
-      .where('teacherId', isEqualTo: teacherId)
-      .snapshots()
-      .map((snapshot) => _sortedClasses(snapshot));
-
   Stream<List<ClassRoom>> studentClasses(String studentId) => _classes
       .where('studentIds', arrayContains: studentId)
       .snapshots()
       .map((snapshot) => _sortedClasses(snapshot));
-
-  Stream<List<ClassMember>> classMembers(String classId) => _classes
-      .doc(classId)
-      .collection('members')
-      .snapshots()
-      .map(
-        (snapshot) =>
-            snapshot.docs.map((doc) => ClassMember.fromMap(doc.data())).toList()
-              ..sort(
-                (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-              ),
-      );
 
   List<ClassRoom> _sortedClasses(QuerySnapshot<Map<String, dynamic>> snapshot) {
     final classes = snapshot.docs
@@ -56,56 +37,6 @@ class ClassService {
         .toList();
     classes.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return classes;
-  }
-
-  Future<ClassRoom> createClass({
-    required String className,
-    required Subject subject,
-    required String teacherName,
-  }) async {
-    final teacherId = _uid;
-    final name = className.trim();
-    if (name.isEmpty) {
-      throw const ClassServiceException('Enter a class name.');
-    }
-    if (teacherName.trim().isEmpty) {
-      throw const ClassServiceException('Your teacher profile has no name.');
-    }
-
-    for (var attempt = 0; attempt < 12; attempt++) {
-      final classId = _classes.doc().id;
-      final code = generateClassJoinCode();
-      final classRef = _classes.doc(classId);
-      final codeRef = _firestore.collection('joinCodes').doc(code);
-      final createdAt = DateTime.now();
-      final classroom = ClassRoom(
-        classId: classId,
-        className: name,
-        subjectId: subject.id,
-        subjectName: subject.name,
-        teacherId: teacherId,
-        teacherName: teacherName.trim(),
-        joinCode: code,
-        studentIds: const [],
-        createdAt: createdAt,
-      );
-      try {
-        await _firestore.runTransaction<void>((transaction) async {
-          final codeSnapshot = await transaction.get(codeRef);
-          if (codeSnapshot.exists) throw _JoinCodeCollision();
-          transaction.set(classRef, classroom.toMap());
-          transaction.set(codeRef, {'classId': classId});
-        });
-        return classroom;
-      } on _JoinCodeCollision {
-        continue;
-      } on FirebaseException catch (error) {
-        throw _serviceError(error, 'Could not create the class.');
-      }
-    }
-    throw const ClassServiceException(
-      'Could not generate an unused join code. Please try again.',
-    );
   }
 
   Future<void> joinClass(String rawCode) async {
@@ -181,47 +112,6 @@ class ClassService {
     }
   }
 
-  Future<void> removeStudent({
-    required String classId,
-    required String studentId,
-  }) async {
-    try {
-      final batch = _firestore.batch();
-      batch.update(_classes.doc(classId), {
-        'studentIds': FieldValue.arrayRemove([studentId]),
-      });
-      batch.delete(_classes.doc(classId).collection('members').doc(studentId));
-      await batch.commit();
-    } on FirebaseException catch (error) {
-      throw _serviceError(error, 'Could not remove this student.');
-    }
-  }
-
-  Future<void> deleteClass(ClassRoom classroom) async {
-    if (classroom.teacherId != _uid) {
-      throw const ClassServiceException('You cannot delete this class.');
-    }
-
-    try {
-      final members = await _classes
-          .doc(classroom.classId)
-          .collection('members')
-          .get();
-      for (final member in members.docs) {
-        await removeStudent(classId: classroom.classId, studentId: member.id);
-      }
-
-      final batch = _firestore.batch();
-      batch.delete(_firestore.collection('joinCodes').doc(classroom.joinCode));
-      batch.delete(_classes.doc(classroom.classId));
-      await batch.commit();
-    } on ClassServiceException {
-      rethrow;
-    } on FirebaseException catch (error) {
-      throw _serviceError(error, 'Could not delete the class.');
-    }
-  }
-
   ClassServiceException _serviceError(FirebaseException error, String action) {
     debugPrint(
       'Class operation FirebaseException '
@@ -246,5 +136,3 @@ class ClassServiceException implements Exception {
   @override
   String toString() => message;
 }
-
-class _JoinCodeCollision implements Exception {}

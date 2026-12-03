@@ -8,6 +8,7 @@ import '../../models/quiz_attempt.dart';
 import '../../models/subject.dart';
 import '../../services/attempt_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_buttons.dart';
 import 'answer_review_screen.dart';
 import 'quiz_screen.dart';
 
@@ -106,7 +107,7 @@ class _ResultScreenState extends State<ResultScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
+            constraints: const BoxConstraints(maxWidth: 480),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
               children: [
@@ -132,13 +133,18 @@ class _ResultScreenState extends State<ResultScreen> {
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
-                            SizedBox.expand(
-                              child: CircularProgressIndicator(
-                                value: percentage / 100,
-                                strokeWidth: 12,
-                                strokeCap: StrokeCap.round,
-                                backgroundColor: colors.outlineVariant,
-                                color: scoreColor,
+                            TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 0, end: percentage / 100),
+                              duration: const Duration(milliseconds: 900),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, value, _) => SizedBox.expand(
+                                child: CircularProgressIndicator(
+                                  value: value,
+                                  strokeWidth: 12,
+                                  strokeCap: StrokeCap.round,
+                                  backgroundColor: colors.outlineVariant,
+                                  color: scoreColor,
+                                ),
                               ),
                             ),
                             Column(
@@ -187,32 +193,25 @@ class _ResultScreenState extends State<ResultScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                SizedBox(
-                  height: 54,
-                  child: FilledButton.icon(
-                    onPressed: () => Navigator.of(context).pushReplacement(
-                      MaterialPageRoute<void>(
-                        builder: (_) => QuizScreen(subject: widget.subject),
-                      ),
+                AppPrimaryButton(
+                  label: 'Retry',
+                  onPressed: () => Navigator.of(context).pushReplacement(
+                    MaterialPageRoute<void>(
+                      builder: (_) => QuizScreen(subject: widget.subject),
                     ),
-                    icon: const Icon(Icons.refresh_rounded),
-                    label: const Text('Retry'),
                   ),
                 ),
                 const SizedBox(height: 11),
-                SizedBox(
-                  height: 54,
-                  child: OutlinedButton.icon(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => AnswerReviewScreen(
-                          questions: widget.questions,
-                          selectedAnswers: widget.selectedAnswers,
-                        ),
+                AppSecondaryButton(
+                  label: 'Review answers',
+                  icon: const Icon(Icons.fact_check_outlined),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AnswerReviewScreen(
+                        questions: widget.questions,
+                        selectedAnswers: widget.selectedAnswers,
                       ),
                     ),
-                    icon: const Icon(Icons.fact_check_outlined),
-                    label: const Text('Review answers'),
                   ),
                 ),
                 const SizedBox(height: 11),

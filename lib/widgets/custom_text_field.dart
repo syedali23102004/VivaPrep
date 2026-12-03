@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_text_field.dart';
+
 class CustomTextField extends StatelessWidget {
   const CustomTextField({
     super.key,
@@ -30,37 +32,18 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: colors.onSurface,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: 7),
-        TextField(
-          controller: controller,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          obscureText: obscureText,
-          onChanged: onChanged,
-          onSubmitted: onSubmitted,
-          style: theme.textTheme.bodyMedium,
-          decoration: InputDecoration(
-            hintText: hintText,
-            errorText: errorText,
-            prefixIcon: prefixIcon == null
-                ? null
-                : Icon(prefixIcon, size: 20, color: colors.onSurfaceVariant),
-            suffixIcon: suffixIcon,
-          ),
-        ),
-      ],
+    return AppTextField(
+      label: label,
+      hintText: hintText,
+      controller: controller,
+      onChanged: onChanged,
+      keyboardType: keyboardType,
+      textInputAction: textInputAction,
+      errorText: errorText,
+      obscureText: obscureText,
+      prefixIcon: prefixIcon,
+      suffixIcon: suffixIcon,
+      onSubmitted: onSubmitted,
     );
   }
 }

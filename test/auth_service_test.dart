@@ -12,7 +12,6 @@ void main() {
         'viva_student',
         'viva.student@example.com',
         'secret7',
-        'Student',
       );
       expect(registeredUser.name, 'Viva Student');
 
@@ -57,7 +56,6 @@ void main() {
           'VIVA_STUDENT',
           'another@example.com',
           'secret7',
-          'Student',
         ),
         throwsA(isA<AuthException>()),
       );
@@ -67,7 +65,6 @@ void main() {
           'another_student',
           'VIVA.STUDENT@example.com',
           'secret7',
-          'Student',
         ),
         throwsA(isA<AuthException>()),
       );

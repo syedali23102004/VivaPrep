@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 class SocialButton extends StatelessWidget {
   const SocialButton({
     super.key,
@@ -22,12 +24,10 @@ class SocialButton extends StatelessWidget {
         icon: icon,
         label: Text(label),
         style: OutlinedButton.styleFrom(
-          foregroundColor: const Color(0xFF0F172A),
+          foregroundColor: AppColors.ink,
           backgroundColor: Colors.white,
-          side: const BorderSide(color: Color(0xFFE2E8F0), width: 1),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          side: const BorderSide(color: AppColors.border, width: 1),
+          shape: const StadiumBorder(),
           textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),

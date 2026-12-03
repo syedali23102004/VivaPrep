@@ -4,13 +4,11 @@ class AuthUser {
     required this.name,
     required this.username,
     required this.email,
-    required this.role,
   });
 
   final String name;
   final String username;
   final String email;
-  final String role;
 }
 
 /// Authentication contract used by the app screens.
@@ -26,7 +24,6 @@ abstract class AuthService {
     String username,
     String email,
     String password,
-    String role,
   );
 
   Future<AuthUser> signInWithGoogle();
@@ -74,7 +71,6 @@ class MockAuthService implements AuthService {
     String username,
     String email,
     String password,
-    String role,
   ) async {
     await Future<void>.delayed(_mockDelay);
     // TODO: replace with Firebase/real API.
@@ -92,7 +88,6 @@ class MockAuthService implements AuthService {
       username: username.trim(),
       email: normalizedEmail,
       password: password,
-      role: role,
     );
     _usersByUsername[normalizedUsername] = user;
     _usersByEmail[normalizedEmail] = user;
@@ -107,7 +102,6 @@ class MockAuthService implements AuthService {
       name: 'Google User',
       username: 'google_user',
       email: 'google@example.com',
-      role: 'Student',
     );
   }
 
@@ -131,15 +125,13 @@ class _StoredUser {
     required this.username,
     required this.email,
     required this.password,
-    required this.role,
   });
 
   final String name;
   final String username;
   final String email;
   final String password;
-  final String role;
 
   AuthUser toAuthUser() =>
-      AuthUser(name: name, username: username, email: email, role: role);
+      AuthUser(name: name, username: username, email: email);
 }

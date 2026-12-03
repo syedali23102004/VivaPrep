@@ -30,10 +30,19 @@ class AuthValidation {
     final username = value.trim();
     if (username.isEmpty) return 'Username is required';
     if (username.length < 3) return 'Use at least 3 characters';
+    if (username.length > 20) return 'Use no more than 20 characters';
     return _usernamePattern.hasMatch(username)
         ? null
         : 'Use only letters, numbers, and underscores';
   }
+
+  static List<bool> passwordRules(String value) => [
+    value.length >= 8,
+    RegExp(r'[A-Z]').hasMatch(value),
+    RegExp(r'[a-z]').hasMatch(value),
+    RegExp(r'[0-9]').hasMatch(value),
+    RegExp(r'[^\w\s]|_').hasMatch(value),
+  ];
 }
 
 void showAuthMessage(

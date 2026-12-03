@@ -111,7 +111,11 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
           Text(
             'Welcome back',
-            style: Theme.of(context).textTheme.headlineSmall,
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontSize: 36,
+              fontWeight: FontWeight.w300,
+              letterSpacing: -1,
+            ),
           ),
           const SizedBox(height: 5),
           Text(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 class AuthScreenShell extends StatefulWidget {
   const AuthScreenShell({super.key, required this.form});
 
@@ -46,7 +48,6 @@ class _AuthScreenShellState extends State<AuthScreenShell>
   }
 
   Widget _brand(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -54,12 +55,13 @@ class _AuthScreenShellState extends State<AuthScreenShell>
           width: 42,
           height: 42,
           decoration: BoxDecoration(
-            color: colorScheme.primary,
-            borderRadius: BorderRadius.circular(13),
+            color: Colors.white.withValues(alpha: 0.62),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
           ),
           child: const Icon(
             Icons.school_rounded,
-            color: Colors.white,
+            color: AppColors.ink,
             size: 23,
           ),
         ),
@@ -67,7 +69,7 @@ class _AuthScreenShellState extends State<AuthScreenShell>
         Text(
           'VivaPrep',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: colorScheme.onSurface,
+            color: AppColors.ink,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.4,
           ),
@@ -81,41 +83,137 @@ class _AuthScreenShellState extends State<AuthScreenShell>
     return Scaffold(
       body: SafeArea(
         child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: 24,
-              vertical: constraints.maxWidth > 900 ? 40 : 28,
-            ),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minHeight:
-                    constraints.maxHeight -
-                    (constraints.maxWidth > 900 ? 80 : 56),
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth > 600;
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: wide ? 28 : 20,
+                vertical: wide ? 28 : 18,
               ),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _enter(
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: _brand(context),
-                        ),
-                        0,
-                      ),
-                      const SizedBox(height: 36),
-                      _enter(widget.form, 0.12),
-                    ],
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - (wide ? 56 : 36),
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _enter(_AuthHero(brand: _brand(context)), 0),
+                        const SizedBox(height: 27),
+                        _enter(widget.form, 0.12),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
   }
+}
+
+class _AuthHero extends StatelessWidget {
+  const _AuthHero({required this.brand});
+
+  final Widget brand;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 218,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [AppColors.primary, AppColors.sky],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(30),
+    ),
+    child: Stack(
+      children: [
+        Positioned(
+          right: -28,
+          top: 26,
+          child: _GlassShape(
+            width: 164,
+            height: 142,
+            rotation: -0.25,
+            color: Colors.white,
+          ),
+        ),
+        Positioned(
+          right: 88,
+          top: 78,
+          child: _GlassShape(
+            width: 86,
+            height: 76,
+            rotation: 0.45,
+            color: AppColors.lavenderLight,
+          ),
+        ),
+        Positioned(left: 22, top: 22, child: brand),
+        Positioned(
+          left: 24,
+          bottom: 20,
+          child: Row(
+            children: [
+              Icon(
+                Icons.auto_awesome_rounded,
+                size: 17,
+                color: AppColors.ink.withValues(alpha: 0.65),
+              ),
+              const SizedBox(width: 7),
+              Text(
+                'Practice today. Shine tomorrow.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: AppColors.ink.withValues(alpha: 0.72),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _GlassShape extends StatelessWidget {
+  const _GlassShape({
+    required this.width,
+    required this.height,
+    required this.rotation,
+    required this.color,
+  });
+
+  final double width;
+  final double height;
+  final double rotation;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+    angle: rotation,
+    child: Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.24),
+        borderRadius: BorderRadius.circular(40),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.65)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.28),
+            blurRadius: 28,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+    ),
+  );
 }

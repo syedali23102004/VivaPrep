@@ -16,8 +16,8 @@ class SubjectCard extends StatelessWidget {
     final colors = gradient;
 
     return Material(
-      elevation: 5,
-      shadowColor: colors.$2.withValues(alpha: 0.28),
+      elevation: 0,
+      shadowColor: colors.$2.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(22),
       clipBehavior: Clip.antiAlias,
       child: Ink(
@@ -63,7 +63,7 @@ class SubjectCard extends StatelessWidget {
                           ),
                           child: Icon(
                             subject.icon,
-                            color: AppTheme.subjectCardForeground,
+                            color: subject.color,
                             size: iconSize * 0.58,
                           ),
                         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/class_room.dart';
 import '../../services/auth_service.dart';
 import '../../services/class_service.dart';
+import '../../widgets/learning_widgets.dart';
 import 'join_class_screen.dart';
 
 class StudentClassesTab extends StatelessWidget {
@@ -57,62 +58,71 @@ class StudentClassesTab extends StatelessWidget {
           ),
         ],
       ),
-      body: StreamBuilder<List<ClassRoom>>(
-        stream: ClassService.instance.studentClasses(
-          ClassService.instance.currentUserId,
-        ),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return _ClassesMessage(
-              icon: Icons.cloud_off_outlined,
-              message: 'Could not load your classes. Check your connection.',
-            );
-          }
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final classes = snapshot.data ?? const <ClassRoom>[];
-          if (classes.isEmpty) {
-            return _ClassesMessage(
-              icon: Icons.class_outlined,
-              message: 'You have not joined a class yet.',
-              action: FilledButton.icon(
-                onPressed: () => Navigator.push<bool>(
-                  context,
-                  MaterialPageRoute(builder: (_) => const JoinClassScreen()),
-                ),
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Join class'),
-              ),
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: classes.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final classroom = classes[index];
-              return Card(
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: colors.primary.withValues(alpha: 0.12),
-                    child: Icon(Icons.school_rounded, color: colors.primary),
+      body: AppContentFrame(
+        child: StreamBuilder<List<ClassRoom>>(
+          stream: ClassService.instance.studentClasses(
+            ClassService.instance.currentUserId,
+          ),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return _ClassesMessage(
+                icon: Icons.cloud_off_outlined,
+                message: 'Could not load your classes. Check your connection.',
+              );
+            }
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final classes = snapshot.data ?? const <ClassRoom>[];
+            if (classes.isEmpty) {
+              return _ClassesMessage(
+                icon: Icons.class_outlined,
+                message: 'You have not joined a class yet.',
+                action: FilledButton.icon(
+                  onPressed: () => Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(builder: (_) => const JoinClassScreen()),
                   ),
-                  title: Text(classroom.className),
-                  subtitle: Text(
-                    '${classroom.subjectName}\nTeacher: ${classroom.teacherName}',
-                  ),
-                  isThreeLine: true,
-                  trailing: IconButton(
-                    tooltip: 'Leave class',
-                    onPressed: () => _leaveClass(context, classroom),
-                    icon: const Icon(Icons.logout_rounded),
-                  ),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Join class'),
                 ),
               );
-            },
-          );
-        },
+            }
+            return ListView.separated(
+              padding: const EdgeInsets.all(16),
+              itemCount: classes.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final classroom = classes[index];
+                return Card(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 17,
+                      vertical: 8,
+                    ),
+                    leading: CircleAvatar(
+                      backgroundColor: colors.primary.withValues(alpha: 0.22),
+                      child: Icon(
+                        Icons.school_rounded,
+                        color: colors.onSurface,
+                      ),
+                    ),
+                    title: Text(classroom.className),
+                    subtitle: Text(
+                      '${classroom.subjectName}\nTeacher: ${classroom.teacherName}',
+                    ),
+                    isThreeLine: true,
+                    trailing: IconButton(
+                      tooltip: 'Leave class',
+                      onPressed: () => _leaveClass(context, classroom),
+                      icon: const Icon(Icons.logout_rounded),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

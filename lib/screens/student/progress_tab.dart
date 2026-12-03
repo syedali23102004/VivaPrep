@@ -6,6 +6,7 @@ import '../../models/subject.dart';
 import '../../services/attempt_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/progress_calculator.dart';
+import '../../widgets/learning_widgets.dart';
 
 class ProgressTab extends StatelessWidget {
   const ProgressTab({
@@ -24,7 +25,7 @@ class ProgressTab extends StatelessWidget {
     return SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
+          constraints: const BoxConstraints(maxWidth: 480),
           child: StreamBuilder<List<QuizAttempt>>(
             stream: attemptsStream,
             builder: (context, snapshot) {
@@ -56,6 +57,14 @@ class ProgressTab extends StatelessWidget {
                 );
               }
               final summary = calculateProgress(attempts);
+              final currentMonth = DateTime.now();
+              final completedDays = <int>{
+                for (final attempt in attempts)
+                  if (attempt.createdAt != null &&
+                      attempt.createdAt!.year == currentMonth.year &&
+                      attempt.createdAt!.month == currentMonth.month)
+                    attempt.createdAt!.day,
+              };
               final sortedAttempts = List<QuizAttempt>.of(attempts)
                 ..sort((first, second) {
                   if (first.createdAt == null) {
@@ -76,11 +85,16 @@ class ProgressTab extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     'See how your viva practice is adding up.',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 20),
+                  const _SectionTitle(title: 'Practice calendar'),
+                  const SizedBox(height: 11),
+                  StreakCalendar(
+                    completedDays: completedDays,
+                    month: currentMonth,
+                  ),
+                  const SizedBox(height: 20),
                   _SummaryGrid(summary: summary),
                   const SizedBox(height: 24),
                   _SectionTitle(title: 'By subject'),

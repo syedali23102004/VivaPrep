@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,8 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'firebase_options.dart';
 import 'screens/login_screen.dart';
 import 'screens/student/student_shell.dart';
-import 'screens/teacher_home.dart';
 import 'services/auth_service.dart';
+import 'services/firebase_auth_service.dart';
 import 'theme/app_theme.dart';
 import 'utils/session_actions.dart';
 import 'widgets/session_loading_view.dart';
@@ -105,7 +104,7 @@ class _AuthRouter extends StatelessWidget {
 
         final user = authSnapshot.data;
         if (user == null) return const LoginScreen();
-        return _UserRoleRouter(
+        return _StudentProfileRouter(
           key: ValueKey(user.uid),
           user: user,
           isDarkMode: isDarkMode,
@@ -116,8 +115,8 @@ class _AuthRouter extends StatelessWidget {
   }
 }
 
-class _UserRoleRouter extends StatefulWidget {
-  const _UserRoleRouter({
+class _StudentProfileRouter extends StatefulWidget {
+  const _StudentProfileRouter({
     super.key,
     required this.user,
     required this.isDarkMode,
@@ -129,10 +128,10 @@ class _UserRoleRouter extends StatefulWidget {
   final Future<void> Function(bool) onThemeModeChanged;
 
   @override
-  State<_UserRoleRouter> createState() => _UserRoleRouterState();
+  State<_StudentProfileRouter> createState() => _StudentProfileRouterState();
 }
 
-class _UserRoleRouterState extends State<_UserRoleRouter> {
+class _StudentProfileRouterState extends State<_StudentProfileRouter> {
   late Future<AuthUser> _profileFuture;
 
   @override
@@ -142,30 +141,7 @@ class _UserRoleRouterState extends State<_UserRoleRouter> {
   }
 
   Future<AuthUser> _loadProfile() async {
-    final snapshot = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(widget.user.uid)
-        .get();
-    final data = snapshot.data();
-    if (!snapshot.exists || data == null) {
-      throw StateError('Your account profile could not be found.');
-    }
-    final role = data['role'];
-    if (role is! String || (role != 'Student' && role != 'Teacher')) {
-      throw StateError('Your account has an invalid or unsupported role.');
-    }
-    return AuthUser(
-      name: data['name'] is String && (data['name'] as String).trim().isNotEmpty
-          ? (data['name'] as String).trim()
-          : widget.user.displayName?.trim().isNotEmpty == true
-          ? widget.user.displayName!.trim()
-          : 'VivaPrep User',
-      username: data['username'] is String ? data['username'] as String : '',
-      email: data['email'] is String
-          ? data['email'] as String
-          : widget.user.email ?? '',
-      role: role,
-    );
+    return FirebaseAuthService.instance.loadOrRepairUser(widget.user);
   }
 
   void _retry() {
@@ -184,22 +160,17 @@ class _UserRoleRouterState extends State<_UserRoleRouter> {
           return SessionMessageView(
             icon: Icons.person_off_rounded,
             title: 'Could not load your profile',
-            message: profileSnapshot.error.toString(),
+            message: 'We couldn’t load your profile. Please try again.',
             onRetry: _retry,
             onLogout: () => logoutFromSession(context),
           );
         }
 
-        final profile = profileSnapshot.data!;
-        return switch (profile.role) {
-          'Student' => StudentShell(
-            user: profile,
-            isDarkMode: widget.isDarkMode,
-            onThemeModeChanged: widget.onThemeModeChanged,
-          ),
-          'Teacher' => TeacherHome(user: profile),
-          _ => const SizedBox.shrink(),
-        };
+        return StudentShell(
+          user: profileSnapshot.data!,
+          isDarkMode: widget.isDarkMode,
+          onThemeModeChanged: widget.onThemeModeChanged,
+        );
       },
     );
   }

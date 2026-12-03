@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/question_bank.dart';
 import '../../models/subject.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_buttons.dart';
 import 'quiz_screen.dart';
 
 class SubjectScreen extends StatelessWidget {
@@ -21,7 +22,7 @@ class SubjectScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
+            constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
               child: Column(
@@ -36,7 +37,7 @@ class SubjectScreen extends StatelessWidget {
                         height: 76,
                         decoration: BoxDecoration(
                           color: subjectTint,
-                          borderRadius: BorderRadius.circular(22),
+                          borderRadius: BorderRadius.circular(24),
                         ),
                         child: Icon(
                           subject.icon,
@@ -82,17 +83,12 @@ class SubjectScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 54,
-                    child: FilledButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => QuizScreen(subject: subject),
-                        ),
+                  AppPrimaryButton(
+                    label: 'Start quiz',
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => QuizScreen(subject: subject),
                       ),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: const Text('Start Quiz'),
                     ),
                   ),
                 ],

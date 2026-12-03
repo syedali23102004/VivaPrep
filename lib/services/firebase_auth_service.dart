@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:flutter/foundation.dart';
@@ -23,6 +25,7 @@ class FirebaseAuthService implements AuthService {
   final FirebaseFirestore _firestore;
   final GoogleSignIn _googleSignIn;
   Future<void>? _googleSignInInitialization;
+  Completer<void>? _registrationInProgress;
 
   CollectionReference<Map<String, dynamic>> get _users =>
       _firestore.collection(_usersCollection);
@@ -51,8 +54,12 @@ class FirebaseAuthService implements AuthService {
     String username,
     String email,
     String password,
-    String role,
   ) async {
+    if (_registrationInProgress != null) {
+      throw const AuthException('Account creation is already in progress.');
+    }
+    final registrationCompletion = Completer<void>();
+    _registrationInProgress = registrationCompletion;
     final normalizedUsername = username.trim().toLowerCase();
     final normalizedEmail = email.trim().toLowerCase();
     firebase_auth.User? createdUser;
@@ -72,22 +79,27 @@ class FirebaseAuthService implements AuthService {
         name: name.trim(),
         username: username.trim(),
         email: firebaseUser.email?.trim().toLowerCase() ?? normalizedEmail,
-        role: role,
       );
-      final batch = _firestore.batch();
-      batch.set(_usernames.doc(normalizedUsername), {
-        'uid': firebaseUser.uid,
-        'email': user.email,
+      await _firestore.runTransaction<void>((transaction) async {
+        final usernameReference = _usernames.doc(normalizedUsername);
+        final usernameSnapshot = await transaction.get(usernameReference);
+        if (usernameSnapshot.exists) {
+          throw const AuthException('That username is already taken.');
+        }
+        transaction.set(usernameReference, {
+          'uid': firebaseUser.uid,
+          'email': user.email,
+        });
+        transaction.set(_users.doc(firebaseUser.uid), {
+          'uid': firebaseUser.uid,
+          'name': user.name,
+          'username': user.username,
+          'usernameLowercase': normalizedUsername,
+          'email': user.email,
+          'role': 'student',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
       });
-      batch.set(_users.doc(firebaseUser.uid), {
-        'uid': firebaseUser.uid,
-        'name': user.name,
-        'username': user.username,
-        'usernameLowercase': normalizedUsername,
-        'email': user.email,
-        'role': user.role,
-      });
-      await batch.commit();
       return user;
     } on AuthException {
       if (createdUser != null) {
@@ -104,19 +116,34 @@ class FirebaseAuthService implements AuthService {
       throw AuthException(_authErrorMessage(error.code));
     } on FirebaseException catch (error) {
       debugPrint(
-        'Registration FirebaseException [${error.plugin}/${error.code}]: '
-        '${error.message}',
+        'Registration Firestore error code: ${error.code}; '
+        'message: ${error.message}',
       );
       if (createdUser != null) {
         await _rollbackCreatedAccount(createdUser);
       }
-      if (error.code == 'permission-denied' || error.code == 'already-exists') {
-        throw const AuthException(
-          'That username may already be taken, or Firestore denied account '
-          'creation. Check the username and Firestore security rules.',
+      if (error.code == 'permission-denied') {
+        throw AuthException(
+          'Firestore denied account creation (permission-denied): '
+          '${error.message ?? 'No additional details were provided.'} '
+          'Check the users and usernames security rules.',
         );
       }
-      throw AuthException(_firestoreErrorMessage(error));
+      if (error.code == 'already-exists') {
+        throw AuthException(
+          'That username is already taken (already-exists): '
+          '${error.message ?? 'The username record already exists.'}',
+        );
+      }
+      throw AuthException(
+        'Firestore account creation failed (${error.code}): '
+        '${error.message ?? _firestoreErrorMessage(error)}',
+      );
+    } finally {
+      if (identical(_registrationInProgress, registrationCompletion)) {
+        _registrationInProgress = null;
+        registrationCompletion.complete();
+      }
     }
   }
 
@@ -145,7 +172,7 @@ class FirebaseAuthService implements AuthService {
       if (firebaseUser == null) {
         throw const AuthException('Could not sign in. Please try again.');
       }
-      return _loadOrCreateUser(firebaseUser);
+      return loadOrRepairUser(firebaseUser);
     } on AuthException {
       rethrow;
     } on firebase_auth.FirebaseAuthException catch (error) {
@@ -218,7 +245,7 @@ class FirebaseAuthService implements AuthService {
       if (firebaseUser == null) {
         throw const AuthException('Google sign-in did not return an account.');
       }
-      return _loadOrCreateUser(firebaseUser);
+      return loadOrRepairUser(firebaseUser);
     } on AuthException {
       rethrow;
     } on firebase_auth.FirebaseAuthException catch (error) {
@@ -242,48 +269,159 @@ class FirebaseAuthService implements AuthService {
     }
   }
 
-  Future<AuthUser> _loadOrCreateUser(firebase_auth.User firebaseUser) async {
-    final userDocument = _users.doc(firebaseUser.uid);
-    final snapshot = await userDocument.get();
-    if (snapshot.exists) {
-      final data = snapshot.data()!;
-      return AuthUser(
-        name:
-            (data['name'] as String?) ??
-            firebaseUser.displayName ??
-            'VivaPrep User',
-        username: (data['username'] as String?) ?? '',
-        email: (data['email'] as String?) ?? firebaseUser.email ?? '',
-        role: (data['role'] as String?) ?? 'Student',
-      );
+  Future<AuthUser> loadOrRepairUser(firebase_auth.User firebaseUser) async {
+    final registration = _registrationInProgress;
+    if (registration != null && !registration.isCompleted) {
+      await registration.future;
     }
 
-    final name = firebaseUser.displayName?.trim().isNotEmpty == true
-        ? firebaseUser.displayName!.trim()
-        : 'Google User';
-    final email = firebaseUser.email?.trim().toLowerCase() ?? '';
-    final username = 'google_${firebaseUser.uid.substring(0, 8)}';
-    final user = AuthUser(
-      name: name,
-      username: username,
-      email: email,
-      role: 'Student',
+    final userDocument = _users.doc(firebaseUser.uid);
+    const retryDelays = [
+      Duration(milliseconds: 500),
+      Duration(seconds: 1),
+      Duration(seconds: 2),
+    ];
+    DocumentSnapshot<Map<String, dynamic>> snapshot;
+    for (var attempt = 0; ; attempt++) {
+      try {
+        snapshot = await userDocument.get();
+      } on FirebaseException catch (error) {
+        _logFirestoreError('Profile read', error);
+        rethrow;
+      }
+      if (_isCompleteProfile(snapshot.data(), firebaseUser.uid) ||
+          attempt == retryDelays.length) {
+        break;
+      }
+      await Future<void>.delayed(retryDelays[attempt]);
+    }
+
+    try {
+      return await _firestore.runTransaction<AuthUser>((transaction) async {
+        final latestSnapshot = await transaction.get(userDocument);
+        final latestData = latestSnapshot.data() ?? const <String, dynamic>{};
+        if (_isCompleteProfile(latestData, firebaseUser.uid)) {
+          return _authUserFromData(latestData, firebaseUser);
+        }
+
+        final name =
+            _nonEmptyString(latestData['name']) ??
+            _nonEmptyString(firebaseUser.displayName) ??
+            'VivaPrep User';
+        final email =
+            _nonEmptyString(latestData['email']) ??
+            _nonEmptyString(latestData['email']) ??
+            '';
+        final preferredUsername =
+            _validUsername(_nonEmptyString(latestData['username'])) ??
+            _usernameFromEmail(email);
+        final username = await _reserveRepairUsername(
+          transaction,
+          firebaseUser.uid,
+          email,
+          preferredUsername,
+        );
+        final profile = <String, dynamic>{
+          'uid': firebaseUser.uid,
+          'name': name,
+          'username': username,
+          'usernameLowercase': username.toLowerCase(),
+          'email': email,
+          'role': 'student',
+        };
+        if (latestData['createdAt'] is! Timestamp) {
+          profile['createdAt'] = FieldValue.serverTimestamp();
+        }
+        transaction.set(userDocument, profile, SetOptions(merge: true));
+        return AuthUser(name: name, username: username, email: email);
+      });
+    } on FirebaseException catch (error) {
+      _logFirestoreError('Profile repair', error);
+      rethrow;
+    }
+  }
+
+  bool _isCompleteProfile(Map<String, dynamic>? data, String uid) {
+    if (data == null) return false;
+    return data['uid'] == uid &&
+        _nonEmptyString(data['name']) != null &&
+        _validUsername(_nonEmptyString(data['username'])) != null &&
+        data['usernameLowercase'] ==
+            (data['username'] as String).toLowerCase() &&
+        _nonEmptyString(data['email']) != null &&
+        data['role'] == 'student' &&
+        data['createdAt'] is Timestamp;
+  }
+
+  AuthUser _authUserFromData(
+    Map<String, dynamic> data,
+    firebase_auth.User firebaseUser,
+  ) {
+    return AuthUser(
+      name:
+          _nonEmptyString(data['name']) ??
+          _nonEmptyString(firebaseUser.displayName) ??
+          'VivaPrep User',
+      username: _nonEmptyString(data['username']) ?? '',
+      email: _nonEmptyString(data['email']) ?? firebaseUser.email ?? '',
     );
-    final batch = _firestore.batch();
-    batch.set(_usernames.doc(username.toLowerCase()), {
-      'uid': firebaseUser.uid,
-      'email': user.email,
-    });
-    batch.set(userDocument, {
-      'uid': firebaseUser.uid,
-      'name': user.name,
-      'username': user.username,
-      'usernameLowercase': user.username.toLowerCase(),
-      'email': user.email,
-      'role': user.role,
-    });
-    await batch.commit();
-    return user;
+  }
+
+  Future<String> _reserveRepairUsername(
+    Transaction transaction,
+    String uid,
+    String email,
+    String preferredUsername,
+  ) async {
+    final uidPart = uid.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '');
+    final suffix = uidPart.length > 8 ? uidPart.substring(0, 8) : uidPart;
+    final candidates = <String>{
+      preferredUsername,
+      'student_$suffix',
+      for (var index = 1; index <= 5; index++) 'student_${suffix}_$index',
+    };
+
+    for (final candidate in candidates) {
+      final reference = _usernames.doc(candidate.toLowerCase());
+      final reservation = await transaction.get(reference);
+      if (!reservation.exists) {
+        if (email.isNotEmpty) {
+          transaction.set(reference, {'uid': uid, 'email': email});
+        }
+        return candidate;
+      }
+      if (reservation.data()?['uid'] == uid) return candidate;
+    }
+    throw StateError('Could not reserve a unique username for this account.');
+  }
+
+  String _usernameFromEmail(String email) {
+    final localPart = email.split('@').first.toLowerCase();
+    final normalized = localPart
+        .replaceAll(RegExp(r'[^a-z0-9_]'), '_')
+        .replaceAll(RegExp(r'_+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '');
+    final value = normalized.length < 3 ? 'student' : normalized;
+    return value.length > 20 ? value.substring(0, 20) : value;
+  }
+
+  String? _validUsername(String? value) {
+    if (value == null || !RegExp(r'^[A-Za-z0-9_]{3,20}$').hasMatch(value)) {
+      return null;
+    }
+    return value;
+  }
+
+  String? _nonEmptyString(Object? value) {
+    if (value is! String || value.trim().isEmpty) return null;
+    return value.trim();
+  }
+
+  void _logFirestoreError(String operation, FirebaseException error) {
+    debugPrint(
+      '$operation FirebaseException [${error.plugin}/${error.code}]: '
+      '${error.message}',
+    );
   }
 
   String _authErrorMessage(String code) => switch (code) {
