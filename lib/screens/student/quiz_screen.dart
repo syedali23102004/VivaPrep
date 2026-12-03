@@ -2,15 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../../data/question_bank.dart';
 import '../../models/question.dart';
+import '../../models/quiz_attempt.dart';
 import '../../models/subject.dart';
 import '../../widgets/app_buttons.dart';
 import 'quiz_option_card.dart';
 import 'result_screen.dart';
 
 class QuizScreen extends StatefulWidget {
-  const QuizScreen({super.key, required this.subject});
+  const QuizScreen({
+    super.key,
+    required this.subject,
+    this.questions,
+    this.saveAttempt,
+  });
 
   final Subject subject;
+  final List<Question>? questions;
+  final Future<void> Function(QuizAttempt)? saveAttempt;
 
   @override
   State<QuizScreen> createState() => _QuizScreenState();
@@ -27,7 +35,9 @@ class _QuizScreenState extends State<QuizScreen> {
   @override
   void initState() {
     super.initState();
-    _questions = shuffledQuestionsFor(widget.subject.id);
+    _questions = widget.questions == null
+        ? shuffledQuestionsFor(widget.subject.id)
+        : List<Question>.from(widget.questions!, growable: false);
     if (_questions.isEmpty) {
       debugPrint('No local questions found for subject ${widget.subject.id}.');
     }
@@ -61,11 +71,15 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   void _selectAnswer(int answerIndex) {
+    if (_currentIndex < 0 || _currentIndex >= _selectedAnswers.length) return;
+    if (answerIndex < 0 || answerIndex >= _letters.length) return;
     if (_selectedAnswers[_currentIndex] != null) return;
     setState(() => _selectedAnswers[_currentIndex] = answerIndex);
   }
 
   void _advance() {
+    if (_questions.isEmpty) return;
+    if (_currentIndex >= _questions.length) return;
     if (_currentIndex == _questions.length - 1) {
       if (_finishing) return;
       _finishing = true;
@@ -75,6 +89,7 @@ class _QuizScreenState extends State<QuizScreen> {
             subject: widget.subject,
             questions: List<Question>.unmodifiable(_questions),
             selectedAnswers: List<int?>.unmodifiable(_selectedAnswers),
+            saveAttempt: widget.saveAttempt,
           ),
         ),
       );

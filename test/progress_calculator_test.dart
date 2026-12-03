@@ -44,6 +44,27 @@ void main() {
   group('calculateProgress', () {
     final now = DateTime(2026, 10, 17, 16);
 
+    test('handles zero attempts, all correct, and all wrong attempts', () {
+      final empty = calculateProgress(const [], now: now);
+      expect(empty.totalQuizzes, 0);
+      expect(empty.averagePercentage, 0);
+      expect(empty.bestPercentage, 0);
+
+      final allCorrect = calculateProgress([
+        _attempt(id: 'c1', subjectId: 'oop', percentage: 100, createdAt: now),
+        _attempt(id: 'c2', subjectId: 'oop', percentage: 100, createdAt: now),
+      ], now: now);
+      expect(allCorrect.averagePercentage, 100);
+      expect(allCorrect.bestPercentage, 100);
+
+      final allWrong = calculateProgress([
+        _attempt(id: 'w1', subjectId: 'oop', percentage: 0, createdAt: now),
+        _attempt(id: 'w2', subjectId: 'oop', percentage: 0, createdAt: now),
+      ], now: now);
+      expect(allWrong.averagePercentage, 0);
+      expect(allWrong.bestPercentage, 0);
+    });
+
     test(
       'calculates averages, best score, subject attempts, and today goal',
       () {

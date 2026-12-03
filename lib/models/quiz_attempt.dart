@@ -35,13 +35,13 @@ class QuizAttempt {
   factory QuizAttempt.fromMap(Map<String, dynamic> map) {
     final timestamp = map['createdAt'];
     return QuizAttempt(
-      id: map['id'] as String,
-      studentId: map['studentId'] as String,
-      subjectId: map['subjectId'] as String,
-      subjectName: map['subjectName'] as String,
-      score: (map['score'] as num).toInt(),
-      total: (map['total'] as num).toInt(),
-      percentage: (map['percentage'] as num).toInt(),
+      id: _requiredString(map, 'id'),
+      studentId: _requiredString(map, 'studentId'),
+      subjectId: _requiredString(map, 'subjectId'),
+      subjectName: _requiredString(map, 'subjectName'),
+      score: _requiredInt(map, 'score'),
+      total: _requiredInt(map, 'total'),
+      percentage: _requiredInt(map, 'percentage'),
       createdAt: switch (timestamp) {
         Timestamp value => value.toDate(),
         DateTime value => value,
@@ -49,4 +49,24 @@ class QuizAttempt {
       },
     );
   }
+}
+
+String _requiredString(Map<String, dynamic> map, String key) {
+  final value = map[key];
+  if (value is! String || value.trim().isEmpty) {
+    throw FormatException('Quiz attempt field "$key" is invalid.');
+  }
+  return value;
+}
+
+int _requiredInt(Map<String, dynamic> map, String key) {
+  final value = map[key];
+  if (value is! num) {
+    throw FormatException('Quiz attempt field "$key" is invalid.');
+  }
+  final integer = value.toInt();
+  if (integer < 0) {
+    throw FormatException('Quiz attempt field "$key" is invalid.');
+  }
+  return integer;
 }

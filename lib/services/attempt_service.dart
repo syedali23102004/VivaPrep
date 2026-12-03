@@ -50,7 +50,14 @@ class AttemptService {
         .snapshots()
         .map((snapshot) {
           final attempts = snapshot.docs.map((document) {
-            return QuizAttempt.fromMap({...document.data(), 'id': document.id});
+            try {
+              return QuizAttempt.fromMap({
+                ...document.data(),
+                'id': document.id,
+              });
+            } catch (error) {
+              throw AttemptException('Couldn’t load one of your quiz scores.');
+            }
           }).toList();
           attempts.sort((first, second) {
             final firstDate = first.createdAt;

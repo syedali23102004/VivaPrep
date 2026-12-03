@@ -14,10 +14,30 @@ class AuthValidation {
   static String? requiredValue(String value, String label) =>
       value.trim().isEmpty ? '$label is required' : null;
 
+  static String? name(String value) {
+    final requiredError = requiredValue(value, 'Full name');
+    if (requiredError != null) return requiredError;
+    final name = value.trim();
+    if (name.length < 2) return 'Use at least 2 characters';
+    if (name.length > 100) return 'Use no more than 100 characters';
+    if (RegExp(r'[0-9]').hasMatch(name)) {
+      return 'Use letters and spaces for your name';
+    }
+    return null;
+  }
+
   static String? email(String value) {
     final requiredError = requiredValue(value, 'Email');
     if (requiredError != null) return requiredError;
-    return isValidEmail(value.trim()) ? null : 'Enter a valid email address';
+    final email = value.trim();
+    if (!isValidEmail(email)) return 'Enter a valid email address';
+    final localPart = email.split('@').first;
+    if (localPart.startsWith('.') ||
+        localPart.endsWith('.') ||
+        localPart.contains('..')) {
+      return 'Enter a valid email address';
+    }
+    return null;
   }
 
   static String? loginIdentifier(String value) {

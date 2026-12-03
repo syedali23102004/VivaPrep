@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../../data/question_bank.dart';
 import '../../models/question.dart';
 import '../../models/quiz_attempt.dart';
 import '../../models/subject.dart';
@@ -18,11 +17,13 @@ class ResultScreen extends StatefulWidget {
     required this.subject,
     required this.questions,
     required this.selectedAnswers,
+    this.saveAttempt,
   });
 
   final Subject subject;
   final List<Question> questions;
   final List<int?> selectedAnswers;
+  final Future<void> Function(QuizAttempt)? saveAttempt;
 
   @override
   State<ResultScreen> createState() => _ResultScreenState();
@@ -30,6 +31,7 @@ class ResultScreen extends StatefulWidget {
 
 class _ResultScreenState extends State<ResultScreen> {
   late final int _score;
+  late final int _total;
   late final QuizAttempt _attempt;
   bool _saving = false;
   bool _saved = false;
@@ -37,23 +39,24 @@ class _ResultScreenState extends State<ResultScreen> {
   @override
   void initState() {
     super.initState();
+    _total = widget.questions.length;
     _score = widget.questions
         .asMap()
         .entries
         .where(
           (entry) =>
+              entry.key < widget.selectedAnswers.length &&
               widget.selectedAnswers[entry.key] == entry.value.correctIndex,
         )
         .length;
-    const total = kQuizLength;
     _attempt = QuizAttempt(
       id: '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}',
       studentId: '',
       subjectId: widget.subject.id,
       subjectName: widget.subject.name,
       score: _score,
-      total: total,
-      percentage: (_score * 100 / total).round(),
+      total: _total,
+      percentage: _total == 0 ? 0 : (_score * 100 / _total).round(),
       createdAt: null,
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -65,7 +68,8 @@ class _ResultScreenState extends State<ResultScreen> {
     if (_saving || _saved) return;
     setState(() => _saving = true);
     try {
-      await AttemptService.instance.saveAttempt(_attempt);
+      await (widget.saveAttempt?.call(_attempt) ??
+          AttemptService.instance.saveAttempt(_attempt));
       if (!mounted) return;
       setState(() {
         _saving = false;
@@ -81,13 +85,24 @@ class _ResultScreenState extends State<ResultScreen> {
           action: SnackBarAction(label: 'Retry', onPressed: _saveAttempt),
         ),
       );
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      debugPrint('Unexpected quiz score save error: $error');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: const Text('Couldn’t save your score'),
+          action: SnackBarAction(label: 'Retry', onPressed: _saveAttempt),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final percentage = (_score * 100 / kQuizLength).round();
+    final percentage = _total == 0 ? 0 : (_score * 100 / _total).round();
     final scoreColor = percentage >= 80
         ? AppTheme.correct
         : percentage >= 50
@@ -151,7 +166,7 @@ class _ResultScreenState extends State<ResultScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  '$_score/$kQuizLength',
+                                  '$_score/$_total',
                                   style: Theme.of(context)
                                       .textTheme
                                       .headlineSmall
@@ -168,7 +183,7 @@ class _ResultScreenState extends State<ResultScreen> {
                       ),
                       const SizedBox(height: 23),
                       Text(
-                        'You scored $_score/$kQuizLength',
+                        'You scored $_score/$_total',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,

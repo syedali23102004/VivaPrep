@@ -39,14 +39,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _isLoading = false;
 
   bool get _canRegister {
-    final name = _nameController.text.trim();
-    return !_isLoading &&
-        _usernameStatus == _UsernameStatus.available &&
-        name.length >= 2 &&
-        AuthValidation.username(_usernameController.text) == null &&
-        AuthValidation.email(_emailController.text) == null &&
-        _passwordRules.every((satisfied) => satisfied) &&
-        _confirmPasswordController.text == _passwordController.text;
+    return !_isLoading;
   }
 
   List<bool> get _passwordRules {
@@ -239,11 +232,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final password = _passwordController.text;
     final confirmPassword = _confirmPasswordController.text;
 
-    final nameError = name.isEmpty
-        ? 'Full name is required'
-        : name.length < 2
-        ? 'Use at least 2 characters'
-        : null;
+    final nameError = AuthValidation.name(name);
     final usernameError = AuthValidation.username(username);
     final emailError = AuthValidation.email(email);
     final passwordError = _passwordRules.every((satisfied) => satisfied)
@@ -260,6 +249,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _emailError = emailError;
       _passwordError = passwordError;
       _confirmPasswordError = confirmPasswordError;
+      if (usernameError != null) {
+        _usernameStatus = _UsernameStatus.invalid;
+        _usernameStatusMessage = usernameError;
+      }
     });
     if ([
       nameError,

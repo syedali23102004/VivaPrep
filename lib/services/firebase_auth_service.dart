@@ -251,6 +251,9 @@ class FirebaseAuthService implements AuthService {
       throw AuthException(_authErrorMessage(error.code));
     } on FirebaseException catch (error) {
       throw AuthException(_firestoreErrorMessage(error));
+    } catch (error) {
+      debugPrint('Google sign-in unexpected error: $error');
+      throw const AuthException('Google sign-in failed. Please try again.');
     }
   }
 
@@ -265,6 +268,9 @@ class FirebaseAuthService implements AuthService {
       throw AuthException(_authErrorMessage(error.code));
     } on FirebaseException catch (error) {
       throw AuthException(_firestoreErrorMessage(error));
+    } catch (error) {
+      debugPrint('Logout unexpected error: $error');
+      throw const AuthException('Could not sign out. Please try again.');
     }
   }
 
@@ -309,7 +315,7 @@ class FirebaseAuthService implements AuthService {
             'VivaPrep User';
         final email =
             _nonEmptyString(latestData['email']) ??
-            _nonEmptyString(latestData['email']) ??
+            _nonEmptyString(firebaseUser.email) ??
             '';
         final preferredUsername =
             _validUsername(_nonEmptyString(latestData['username'])) ??
@@ -336,6 +342,12 @@ class FirebaseAuthService implements AuthService {
     } on FirebaseException catch (error) {
       _logFirestoreError('Profile repair', error);
       rethrow;
+    } on StateError catch (error) {
+      debugPrint('Profile repair StateError: $error');
+      throw AuthException('Could not prepare your profile. Please try again.');
+    } catch (error) {
+      debugPrint('Profile repair unexpected error: $error');
+      throw AuthException('Could not prepare your profile. Please try again.');
     }
   }
 
