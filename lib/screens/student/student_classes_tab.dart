@@ -108,10 +108,8 @@ class StudentClassesTab extends StatelessWidget {
                       ),
                     ),
                     title: Text(classroom.className),
-                    subtitle: Text(
-                      '${classroom.subjectName}\nTeacher: ${classroom.teacherName}',
-                    ),
-                    isThreeLine: true,
+                    subtitle: Text(classroom.subjectName),
+                    isThreeLine: false,
                     trailing: IconButton(
                       tooltip: 'Leave class',
                       onPressed: () => _leaveClass(context, classroom),

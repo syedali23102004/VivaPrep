@@ -82,7 +82,7 @@ class _JoinClassScreenState extends State<JoinClassScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Enter the 6-character code shared by your teacher.',
+                  'Enter the 6-character code shared with you.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 22),

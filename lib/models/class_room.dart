@@ -6,8 +6,6 @@ class ClassRoom {
     required this.className,
     required this.subjectId,
     required this.subjectName,
-    required this.teacherId,
-    required this.teacherName,
     required this.joinCode,
     required this.studentIds,
     required this.createdAt,
@@ -17,8 +15,6 @@ class ClassRoom {
   final String className;
   final String subjectId;
   final String subjectName;
-  final String teacherId;
-  final String teacherName;
   final String joinCode;
   final List<String> studentIds;
   final DateTime createdAt;
@@ -38,8 +34,6 @@ class ClassRoom {
       className: _requiredString(map, 'className'),
       subjectId: _requiredString(map, 'subjectId'),
       subjectName: _requiredString(map, 'subjectName'),
-      teacherId: _requiredString(map, 'teacherId'),
-      teacherName: _requiredString(map, 'teacherName'),
       joinCode: _requiredString(map, 'joinCode'),
       studentIds: List<String>.from(studentIds, growable: false),
       createdAt: createdAt.toDate(),
@@ -51,8 +45,6 @@ class ClassRoom {
     'className': className,
     'subjectId': subjectId,
     'subjectName': subjectName,
-    'teacherId': teacherId,
-    'teacherName': teacherName,
     'joinCode': joinCode,
     'studentIds': studentIds,
     'createdAt': Timestamp.fromDate(createdAt),

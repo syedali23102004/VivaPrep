@@ -96,7 +96,6 @@ class FirebaseAuthService implements AuthService {
           'username': user.username,
           'usernameLowercase': normalizedUsername,
           'email': user.email,
-          'role': 'student',
           'createdAt': FieldValue.serverTimestamp(),
         });
       });
@@ -327,7 +326,6 @@ class FirebaseAuthService implements AuthService {
           'username': username,
           'usernameLowercase': username.toLowerCase(),
           'email': email,
-          'role': 'student',
         };
         if (latestData['createdAt'] is! Timestamp) {
           profile['createdAt'] = FieldValue.serverTimestamp();
@@ -349,7 +347,6 @@ class FirebaseAuthService implements AuthService {
         data['usernameLowercase'] ==
             (data['username'] as String).toLowerCase() &&
         _nonEmptyString(data['email']) != null &&
-        data['role'] == 'student' &&
         data['createdAt'] is Timestamp;
   }
 

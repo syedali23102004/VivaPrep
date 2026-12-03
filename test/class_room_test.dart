@@ -9,8 +9,6 @@ void main() {
       className: 'CS Semester 4',
       subjectId: 'dbms',
       subjectName: 'DBMS',
-      teacherId: 'teacher-1',
-      teacherName: 'A Teacher',
       joinCode: 'ABC234',
       studentIds: const ['student-1'],
       createdAt: createdAt,
@@ -22,8 +20,6 @@ void main() {
     expect(restored.className, classroom.className);
     expect(restored.subjectId, classroom.subjectId);
     expect(restored.subjectName, classroom.subjectName);
-    expect(restored.teacherId, classroom.teacherId);
-    expect(restored.teacherName, classroom.teacherName);
     expect(restored.joinCode, classroom.joinCode);
     expect(restored.studentIds, classroom.studentIds);
     expect(restored.createdAt.toUtc(), createdAt);
@@ -36,8 +32,6 @@ void main() {
         'className': 'Class',
         'subjectId': 'dbms',
         'subjectName': 'DBMS',
-        'teacherId': 'teacher-1',
-        'teacherName': 'Teacher',
         'joinCode': 'ABC234',
         'studentIds': <String>[],
         'createdAt': DateTime.utc(2026),
