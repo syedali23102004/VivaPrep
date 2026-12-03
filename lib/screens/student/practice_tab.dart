@@ -4,7 +4,7 @@ import '../../data/question_bank.dart';
 import '../../data/subjects.dart';
 import '../../models/subject.dart';
 import '../../theme/app_theme.dart';
-import 'quiz_screen.dart';
+import 'subject_screen.dart';
 
 class PracticeTab extends StatefulWidget {
   const PracticeTab({super.key});
@@ -175,7 +175,7 @@ class _PracticeSubjectTile extends StatelessWidget {
         onTap: canPractice
             ? () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => QuizScreen(subject: subject),
+                  builder: (_) => SubjectScreen(subject: subject),
                 ),
               )
             : null,

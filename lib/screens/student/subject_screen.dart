@@ -4,6 +4,7 @@ import '../../data/question_bank.dart';
 import '../../models/subject.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_buttons.dart';
+import 'flashcard_screen.dart';
 import 'quiz_screen.dart';
 
 class SubjectScreen extends StatelessWidget {
@@ -88,6 +89,16 @@ class SubjectScreen extends StatelessWidget {
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
                         builder: (_) => QuizScreen(subject: subject),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  AppSecondaryButton(
+                    label: 'Flashcards',
+                    icon: const Icon(Icons.style_outlined),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FlashcardScreen(subject: subject),
                       ),
                     ),
                   ),
