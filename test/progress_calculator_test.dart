@@ -9,6 +9,7 @@ QuizAttempt _attempt({
   required int percentage,
   DateTime? createdAt,
   String? subjectName,
+  List<QuizQuestionResult> questionResults = const [],
 }) => QuizAttempt(
   id: id,
   studentId: 'student-1',
@@ -18,6 +19,21 @@ QuizAttempt _attempt({
   total: 100,
   percentage: percentage,
   createdAt: createdAt,
+  questionResults: questionResults,
+);
+
+QuizQuestionResult _questionResult(
+  String id,
+  String topic, {
+  required bool isCorrect,
+  String? subjectId,
+  String? subjectName,
+}) => QuizQuestionResult(
+  questionId: id,
+  topic: topic,
+  isCorrect: isCorrect,
+  subjectId: subjectId,
+  subjectName: subjectName,
 );
 
 void main() {
@@ -39,6 +55,214 @@ void main() {
 
     final pending = QuizAttempt.fromMap({...map, 'createdAt': null});
     expect(pending.createdAt, isNull);
+    expect(pending.questionResults, isEmpty);
+  });
+
+  test(
+    'QuizAttempt round-trips question results and accepts legacy attempts',
+    () {
+      final attempt = _attempt(
+        id: 'attempt-results',
+        subjectId: 'oop',
+        percentage: 50,
+        questionResults: [
+          _questionResult(
+            'q1',
+            'Encapsulation',
+            isCorrect: false,
+            subjectId: 'oop',
+            subjectName: 'OOP',
+          ),
+        ],
+      );
+      final restored = QuizAttempt.fromMap(attempt.toMap());
+      expect(restored.questionResults, hasLength(1));
+      expect(restored.questionResults.single.questionId, 'q1');
+      expect(restored.questionResults.single.isCorrect, isFalse);
+      expect(restored.questionResults.single.subjectId, 'oop');
+
+      final legacyMap = attempt.toMap()..remove('questionResults');
+      expect(QuizAttempt.fromMap(legacyMap).questionResults, isEmpty);
+    },
+  );
+
+  group('calculateWeakTopics', () {
+    test('returns no topics when there is no attempt data', () {
+      expect(calculateWeakTopics(const []), isEmpty);
+    });
+
+    test('ignores legacy attempts without per-question results', () {
+      final legacyAttempt = _attempt(
+        id: 'legacy',
+        subjectId: 'oop',
+        percentage: 20,
+      );
+      expect(calculateWeakTopics([legacyAttempt]), isEmpty);
+    });
+
+    test('includes a topic with exactly three answers below 60 percent', () {
+      final weakTopics = calculateWeakTopics([
+        _attempt(
+          id: 'exactly-three',
+          subjectId: 'oop',
+          subjectName: 'OOP',
+          percentage: 33,
+          questionResults: [
+            _questionResult('q1', 'Inheritance', isCorrect: false),
+            _questionResult('q2', 'Inheritance', isCorrect: true),
+            _questionResult('q3', 'Inheritance', isCorrect: false),
+          ],
+        ),
+      ]);
+
+      expect(weakTopics, hasLength(1));
+      expect(weakTopics.single.answeredCount, 3);
+      expect(weakTopics.single.correctCount, 1);
+      expect(weakTopics.single.accuracyPercentage, 33);
+    });
+
+    test(
+      'aggregates mixed answers across attempts and excludes 60 percent',
+      () {
+        final weakTopics = calculateWeakTopics([
+          _attempt(
+            id: 'first',
+            subjectId: 'oop',
+            subjectName: 'OOP',
+            percentage: 50,
+            questionResults: [
+              _questionResult('a1', 'Inheritance', isCorrect: false),
+              _questionResult('a2', 'Inheritance', isCorrect: true),
+              _questionResult('b1', 'Polymorphism', isCorrect: false),
+              _questionResult('b2', 'Polymorphism', isCorrect: false),
+            ],
+          ),
+          _attempt(
+            id: 'second',
+            subjectId: 'oop',
+            subjectName: 'OOP',
+            percentage: 70,
+            questionResults: [
+              _questionResult('a3', 'Inheritance', isCorrect: false),
+              _questionResult('a4', 'Inheritance', isCorrect: false),
+              _questionResult('a5', 'Inheritance', isCorrect: true),
+              _questionResult('b3', 'Polymorphism', isCorrect: true),
+              _questionResult('b4', 'Polymorphism', isCorrect: true),
+              _questionResult('c1', 'Abstraction', isCorrect: true),
+              _questionResult('c2', 'Abstraction', isCorrect: true),
+              _questionResult('c3', 'Abstraction', isCorrect: true),
+              _questionResult('c4', 'Abstraction', isCorrect: false),
+              _questionResult('c5', 'Abstraction', isCorrect: false),
+            ],
+          ),
+        ]);
+
+        expect(weakTopics.map((topic) => topic.topic), [
+          'Inheritance',
+          'Polymorphism',
+        ]);
+        expect(weakTopics.map((topic) => topic.accuracyPercentage), [40, 50]);
+        expect(
+          weakTopics.any((topic) => topic.topic == 'Abstraction'),
+          isFalse,
+        );
+      },
+    );
+
+    test('breaks equal-accuracy ties by subject then topic name', () {
+      final weakTopics = calculateWeakTopics([
+        _attempt(
+          id: 'ties',
+          subjectId: 'oop',
+          subjectName: 'OOP',
+          percentage: 0,
+          questionResults: [
+            _questionResult('a1', 'Beta', isCorrect: false),
+            _questionResult('a2', 'Beta', isCorrect: true),
+            _questionResult('a3', 'Beta', isCorrect: false),
+            _questionResult(
+              'b1',
+              'Alpha',
+              isCorrect: false,
+              subjectId: 'dbms',
+              subjectName: 'DBMS',
+            ),
+            _questionResult(
+              'b2',
+              'Alpha',
+              isCorrect: true,
+              subjectId: 'dbms',
+              subjectName: 'DBMS',
+            ),
+            _questionResult(
+              'b3',
+              'Alpha',
+              isCorrect: false,
+              subjectId: 'dbms',
+              subjectName: 'DBMS',
+            ),
+            _questionResult('c1', 'Alpha', isCorrect: false),
+            _questionResult('c2', 'Alpha', isCorrect: true),
+            _questionResult('c3', 'Alpha', isCorrect: false),
+          ],
+        ),
+      ]);
+
+      expect(weakTopics.map((topic) => '${topic.subjectName}:${topic.topic}'), [
+        'DBMS:Alpha',
+        'OOP:Alpha',
+        'OOP:Beta',
+      ]);
+    });
+
+    test('attributes mixed-subject weak-topic practice to source subjects', () {
+      final summary = calculateProgress([
+        _attempt(
+          id: 'weak-practice',
+          subjectId: 'weak-topics',
+          subjectName: 'Weak topics',
+          percentage: 50,
+          questionResults: [
+            _questionResult(
+              'q1',
+              'Inheritance',
+              isCorrect: false,
+              subjectId: 'oop',
+              subjectName: 'OOP',
+            ),
+            _questionResult(
+              'q2',
+              'Inheritance',
+              isCorrect: true,
+              subjectId: 'oop',
+              subjectName: 'OOP',
+            ),
+            _questionResult(
+              'q3',
+              'Normalization',
+              isCorrect: true,
+              subjectId: 'dbms',
+              subjectName: 'DBMS',
+            ),
+            _questionResult(
+              'q4',
+              'Normalization',
+              isCorrect: true,
+              subjectId: 'dbms',
+              subjectName: 'DBMS',
+            ),
+          ],
+        ),
+      ]);
+
+      expect(summary.subjects, hasLength(2));
+      expect(
+        summary.subjects.map(
+          (subject) => '${subject.subjectId}:${subject.averagePercentage}',
+        ),
+        ['dbms:100', 'oop:50'],
+      );
+    });
   });
 
   group('calculateProgress', () {

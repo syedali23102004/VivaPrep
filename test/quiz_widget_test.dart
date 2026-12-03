@@ -101,5 +101,21 @@ void main() {
     expect(savedAttempt?.score, 3);
     expect(savedAttempt?.total, 3);
     expect(savedAttempt?.percentage, 100);
+    expect(savedAttempt?.questionResults, hasLength(3));
+    expect(savedAttempt?.questionResults.map((result) => result.questionId), [
+      'q1',
+      'q2',
+      'q3',
+    ]);
+    expect(
+      savedAttempt?.questionResults.every((result) => result.isCorrect),
+      isTrue,
+    );
+    expect(
+      savedAttempt?.questionResults.every(
+        (result) => result.subjectId == 'oop' && result.subjectName == 'OOP',
+      ),
+      isTrue,
+    );
   });
 }

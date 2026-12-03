@@ -162,7 +162,7 @@ class _QuizScreenState extends State<QuizScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                'Question ${_currentIndex + 1} of $kQuizLength',
+                                'Question ${_currentIndex + 1} of ${_questions.length}',
                                 style: Theme.of(context).textTheme.labelLarge
                                     ?.copyWith(fontWeight: FontWeight.w700),
                               ),

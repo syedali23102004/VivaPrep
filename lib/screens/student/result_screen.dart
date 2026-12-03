@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../data/subjects.dart';
 import '../../models/question.dart';
 import '../../models/quiz_attempt.dart';
 import '../../models/subject.dart';
@@ -50,7 +51,7 @@ class _ResultScreenState extends State<ResultScreen> {
         )
         .length;
     _attempt = QuizAttempt(
-      id: '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(1 << 32)}',
+      id: '${DateTime.now().microsecondsSinceEpoch}-${Random.secure().nextInt(0x7fffffff)}',
       studentId: '',
       subjectId: widget.subject.id,
       subjectName: widget.subject.name,
@@ -58,10 +59,33 @@ class _ResultScreenState extends State<ResultScreen> {
       total: _total,
       percentage: _total == 0 ? 0 : (_score * 100 / _total).round(),
       createdAt: null,
+      questionResults: [
+        for (var index = 0; index < widget.questions.length; index++)
+          if (index < widget.selectedAnswers.length &&
+              widget.selectedAnswers[index] != null)
+            QuizQuestionResult(
+              questionId: widget.questions[index].id,
+              topic: widget.questions[index].topic,
+              isCorrect:
+                  widget.selectedAnswers[index] ==
+                  widget.questions[index].correctIndex,
+              subjectId: widget.questions[index].subjectId,
+              subjectName:
+                  _subjectName(widget.questions[index].subjectId) ??
+                  widget.subject.name,
+            ),
+      ],
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _saveAttempt();
     });
+  }
+
+  String? _subjectName(String subjectId) {
+    for (final subject in subjects) {
+      if (subject.id == subjectId) return subject.name;
+    }
+    return null;
   }
 
   Future<void> _saveAttempt() async {

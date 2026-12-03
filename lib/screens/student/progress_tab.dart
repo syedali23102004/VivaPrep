@@ -1,12 +1,17 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
+import '../../data/question_bank.dart';
 import '../../data/subjects.dart';
+import '../../models/question.dart';
 import '../../models/quiz_attempt.dart';
 import '../../models/subject.dart';
 import '../../services/attempt_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/progress_calculator.dart';
 import '../../widgets/learning_widgets.dart';
+import 'quiz_screen.dart';
 
 class ProgressTab extends StatelessWidget {
   const ProgressTab({
@@ -54,9 +59,14 @@ class ProgressTab extends StatelessWidget {
                   message: 'Take your first quiz to see your progress',
                   actionLabel: 'Explore practice',
                   onAction: onPractice,
+                  extraContent: const _WeakTopicsSection(
+                    weakTopics: [],
+                    onPractice: null,
+                  ),
                 );
               }
               final summary = calculateProgress(attempts);
+              final weakTopics = calculateWeakTopics(attempts);
               final currentMonth = DateTime.now();
               final completedDays = <int>{
                 for (final attempt in attempts)
@@ -96,6 +106,15 @@ class ProgressTab extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   _SummaryGrid(summary: summary),
+                  const SizedBox(height: 24),
+                  _SectionTitle(title: 'Weak topics'),
+                  const SizedBox(height: 11),
+                  _WeakTopicsSection(
+                    weakTopics: weakTopics,
+                    onPractice: weakTopics.isEmpty
+                        ? null
+                        : () => _startWeakTopicPractice(context, weakTopics),
+                  ),
                   const SizedBox(height: 24),
                   _SectionTitle(title: 'By subject'),
                   const SizedBox(height: 11),
@@ -228,6 +247,9 @@ class _SubjectProgressList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    if (subjects.isEmpty) {
+      return const Text('Complete a quiz to see subject progress.');
+    }
     final weakest = subjects.reduce(
       (first, second) =>
           first.averagePercentage <= second.averagePercentage ? first : second,
@@ -340,6 +362,122 @@ class _SubjectProgressList extends StatelessWidget {
       }).toList(),
     );
   }
+}
+
+class _WeakTopicsSection extends StatelessWidget {
+  const _WeakTopicsSection({
+    required this.weakTopics,
+    required this.onPractice,
+  });
+
+  final List<WeakTopicProgress> weakTopics;
+  final VoidCallback? onPractice;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    if (weakTopics.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: Text(
+          'Take a few more quizzes to see your weak topics.',
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final topic in weakTopics.take(5))
+          Container(
+            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.auto_stories_rounded, color: colors.error, size: 20),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        topic.topic,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        topic.subjectName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${topic.accuracyPercentage}%',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: colors.error,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 5),
+        FilledButton.icon(
+          onPressed: onPractice,
+          icon: const Icon(Icons.fitness_center_rounded),
+          label: const Text('Practice weak topics'),
+        ),
+      ],
+    );
+  }
+}
+
+void _startWeakTopicPractice(
+  BuildContext context,
+  List<WeakTopicProgress> weakTopics,
+) {
+  final questions = <Question>[
+    for (final weakTopic in weakTopics.take(5))
+      ...shuffledQuestionsFor(
+        weakTopic.subjectId,
+      ).where((question) => question.topic == weakTopic.topic),
+  ]..shuffle(Random());
+  if (questions.isEmpty) return;
+
+  final subject = Subject(
+    id: 'weak-topics',
+    name: 'Weak topics',
+    icon: Icons.auto_stories_rounded,
+    color: AppTheme.primary,
+    questionCount: questions.length,
+    paletteIndex: 0,
+  );
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => QuizScreen(subject: subject, questions: questions),
+    ),
+  );
 }
 
 class _ProgressBadge extends StatelessWidget {
@@ -464,6 +602,7 @@ class _ProgressMessage extends StatelessWidget {
     required this.message,
     required this.actionLabel,
     required this.onAction,
+    this.extraContent,
   });
 
   final IconData icon;
@@ -471,6 +610,7 @@ class _ProgressMessage extends StatelessWidget {
   final String message;
   final String actionLabel;
   final VoidCallback onAction;
+  final Widget? extraContent;
 
   @override
   Widget build(BuildContext context) {
@@ -512,6 +652,15 @@ class _ProgressMessage extends StatelessWidget {
                   color: colors.onSurfaceVariant,
                 ),
               ),
+              if (extraContent != null) ...[
+                const SizedBox(height: 18),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: _SectionTitle(title: 'Weak topics'),
+                ),
+                const SizedBox(height: 9),
+                extraContent!,
+              ],
               const SizedBox(height: 19),
               FilledButton.icon(
                 onPressed: onAction,

@@ -170,7 +170,8 @@ service cloud.firestore {
           'score',
           'total',
           'percentage',
-          'createdAt'
+          'createdAt',
+          'questionResults'
         ])
         && request.resource.data.id == attemptId
         && request.resource.data.studentId == request.auth.uid
@@ -179,6 +180,9 @@ service cloud.firestore {
         && request.resource.data.score is int
         && request.resource.data.total is int
         && request.resource.data.percentage is int
+        && (!request.resource.data.keys().hasAny(['questionResults'])
+          || (request.resource.data.questionResults is list
+            && request.resource.data.questionResults.size() <= 100))
         && request.resource.data.createdAt is timestamp;
 
       allow get, list: if signedIn()
